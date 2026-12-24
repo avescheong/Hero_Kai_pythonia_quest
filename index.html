@@ -266,12 +266,81 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     box-shadow: 0 4px 12px rgba(0,0,0,0.28);
   }
+  /* Live Top-Center Pet & Power Guide Banner */
+  #pet-guide-banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 21;
+    display: flex; align-items: center; gap: 8px; text-align: left;
+    background: rgba(15, 25, 51, 0.88); backdrop-filter: blur(8px);
+    border: 2px solid rgba(247, 200, 82, 0.55); border-radius: 14px;
+    padding: 4px 10px 6px 8px; cursor: pointer; pointer-events: auto;
+    max-width: min(440px, calc(100vw - 750px)); min-width: 220px;
+    color: var(--cream); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+    overflow: hidden; transition: border-color 0.2s, transform 0.12s, box-shadow 0.2s;
+  }
+  #pet-guide-banner:hover { border-color: #fde047; transform: translateX(-50%) translateY(-1px); }
+  #pet-guide-banner.pg-active { box-shadow: 0 0 18px rgba(250, 204, 21, 0.38); }
+  #pg-icon {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 255, 255, 0.18);
+  }
+  .pg-text { min-width: 0; flex: 1; line-height: 1.2; }
+  .pg-title-row { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 900; color: #fef08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-desc { font-size: 10.5px; font-weight: 700; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .pg-pill {
+    flex-shrink: 0; font-size: 9.5px; font-weight: 900; color: #0f1933;
+    background: #f7c852; border-radius: 999px; padding: 2px 7px; white-space: nowrap;
+  }
+  #pg-progress-track {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  #pg-progress-fill { height: 100%; width: 0%; background: #fde047; transition: width 0.2s linear; }
+
+  /* 8-Pet Visual Field Guide Modal */
+  .pet-card-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 12px 0; max-height: 52vh; overflow-y: auto; padding-right: 4px;
+  }
+  .pet-card {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: rgba(15, 25, 51, 0.72); border: 2px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px; padding: 8px 10px; text-align: left;
+  }
+  .pet-card canvas {
+    width: 46px; height: 46px; flex-shrink: 0; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.16);
+  }
+  .pet-card-name { font-size: 12.5px; font-weight: 900; color: #faf4e8; }
+  .pet-ctrl-badge {
+    display: inline-block; margin: 3px 0; padding: 1px 7px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; background: rgba(56, 189, 248, 0.18); color: #bae6fd;
+  }
+  .pet-dur-badge {
+    display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px;
+    font-size: 9.5px; font-weight: 800; background: rgba(250, 204, 21, 0.18); color: #fde047;
+  }
+  .pet-card-tip { font-size: 11px; color: #cbd5e1; line-height: 1.3; }
+
+  @media (min-width: 1180px) {
+    #pet-guide-banner { max-width: min(440px, calc(100vw - 880px)); min-width: 220px; }
+    #toast { top: 76px; }
+  }
+  @media (max-width: 1179px) and (min-width: 721px) {
+    #pet-guide-banner { top: 56px; max-width: min(420px, calc(100vw - 24px)); min-width: 240px; }
+    #toast { top: 118px; }
+  }
   @media (max-width: 720px) {
     .hud-capsule { max-width: calc(100vw - 24px); flex-wrap: nowrap; padding: 3px 6px; gap: 4px; font-size: 11px; overflow: hidden; }
     .hud-btn { padding: 4px 6px; font-size: 10.5px; }
     #quest-guide { top: 96px; left: 12px; right: auto; font-size: 10.5px; }
-    #power-bar { top: 126px; }
-    #toast { top: 158px !important; }
+    #pet-guide-banner { top: 126px; left: 12px; right: 12px; transform: none; max-width: none; min-width: 0; padding: 3px 8px 5px 6px; }
+    #pet-guide-banner:hover { transform: none; }
+    #pg-icon { width: 28px; height: 28px; }
+    .pg-title-row { font-size: 10.5px; }
+    .pg-desc { font-size: 9.5px; }
+    #power-bar { top: 174px; }
+    #toast { top: 208px !important; }
+    .pet-card-grid { grid-template-columns: 1fr; }
   }
 
 
@@ -331,6 +400,15 @@
 
   <div id="power-bar" aria-live="polite"></div>
   <div id="quest-guide" aria-live="polite"></div>
+  <button id="pet-guide-banner" type="button" aria-live="polite" title="Click to open the Full Pet & Power Guide (H)">
+    <canvas id="pg-icon" width="36" height="36"></canvas>
+    <div class="pg-text">
+      <div class="pg-title-row" id="pg-title">🐾 Pet &amp; Power Guide</div>
+      <div class="pg-desc" id="pg-desc">Tap here to see what all 8 pets &amp; powers can do!</div>
+    </div>
+    <span class="pg-pill" id="pg-pill">All 8 ?</span>
+    <div id="pg-progress-track"><div id="pg-progress-fill"></div></div>
+  </button>
   <div id="toast" role="status" aria-live="polite"></div>
 
   <!-- Touch Controls -->
@@ -458,6 +536,19 @@
       <div class="btn-row">
         <button class="primary-btn" id="btn-accept-mission" style="width:auto;flex:1;">💚 Accept Mission!</button>
         <button class="sec-btn" id="btn-close-npc">Later</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8-Pet Visual Field Guide Modal -->
+  <div class="modal-backdrop" id="pet-guide-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="badge">🐾 PET &amp; POWER FIELD GUIDE • 8 NON-REPEATING POWERS</div>
+      <h2>What Can Your Pets &amp; Mounts Do?</h2>
+      <p style="font-size:12.5px;">Bop golden <strong>★ SURPRISE</strong> blocks or grab floating orbs to team up! <strong>World 1</strong> gives <strong>1.6× longer</strong> pet time for beginners, and <strong>Golden ⭕ Rings</strong> in Act 2.5 add <strong>+3s</strong> to every active power!</p>
+      <div class="pet-card-grid" id="pet-guide-grid"></div>
+      <div class="btn-row">
+        <button class="primary-btn" id="btn-close-pet-guide" style="width:100%;">Got It — Let's Play!</button>
       </div>
     </div>
   </div>
@@ -605,14 +696,14 @@
   }
   const SURPRISE_CYCLE = ['ember', 'capy', 'golem', 'toadstool', 'stag', 'pet', 'owl', 'starlight'];
   const SURPRISE_META = {
-    ember:     { name: 'Ember Flight',        pill: '🐉 Ember Flight',     short: 'EMBER',      col: '#fb923c', emo: '🐉', dur: 10, isMount: true },
-    capy:      { name: 'Turbo Capybara',      pill: '🦫 Turbo Capybara',   short: 'CAPYBARA',   col: '#84cc16', emo: '🦫', dur: 12, isMount: true },
-    golem:     { name: 'Moss Golem Stomp',    pill: '🪨 Moss Golem',       short: 'GOLEM',      col: '#34d399', emo: '🪨', dur: 12, isMount: true },
-    toadstool: { name: 'Bouncy Toadstool',    pill: '🍄 Bouncy Toadstool', short: 'TOADSTOOL',  col: '#f87171', emo: '🍄', dur: 12, isMount: true },
-    stag:      { name: 'Cloud Stag Leaper',   pill: '🦌 Cloud Stag',       short: 'CLOUD STAG', col: '#38bdf8', emo: '🦌', dur: 12, isMount: true },
-    pet:       { name: 'Zippy Collector Pet', pill: '⭐ Zippy Pet',        short: 'ZIPPY PET',  col: '#facc15', emo: '⭐', dur: 15, isMount: false },
-    owl:       { name: 'Prism Owl Scout',     pill: '🦉 Prism Owl',        short: 'PRISM OWL',  col: '#e879f9', emo: '🦉', dur: 15, isMount: false },
-    starlight: { name: 'Starlight Wildcard',  pill: '✨ Starlight',        short: 'STARLIGHT',  col: '#c084fc', emo: '✨', dur: 10, isMount: false }
+    ember:     { name: 'Ember Flight',        pill: '🐉 Ember Flight',     short: 'EMBER',      col: '#fb923c', emo: '🐉', dur: 10, isMount: true,  controls: 'Hold ▲ / JUMP + ◀ ▶',  tip: 'Fly freely through the sky! Safe 1.5s Feather-Glide when time ends.' },
+    capy:      { name: 'Turbo Capybara',      pill: '🦫 Turbo Capybara',   short: 'CAPYBARA',   col: '#84cc16', emo: '🦫', dur: 12, isMount: true,  controls: 'Run ◀ ▶ + JUMP',        tip: '1.45× turbo speed & 1.35× super jumps across wide gaps!' },
+    golem:     { name: 'Moss Golem Stomp',    pill: '🪨 Moss Golem',       short: 'GOLEM',      col: '#34d399', emo: '🪨', dur: 12, isMount: true,  controls: 'Jump & Land to Stomp',  tip: 'Wind & crumble-cloud proof! Stomp for +2 coins & flip switches.' },
+    toadstool: { name: 'Bouncy Toadstool',    pill: '🍄 Bouncy Toadstool', short: 'TOADSTOOL',  col: '#f87171', emo: '🍄', dur: 12, isMount: true,  controls: 'Hold JUMP on landing',  tip: 'Chain hops go higher (x1→x2→x3) & cheer nearby Static Puffs!' },
+    stag:      { name: 'Cloud Stag Leaper',   pill: '🦌 Cloud Stag',       short: 'CLOUD STAG', col: '#38bdf8', emo: '🦌', dur: 12, isMount: true,  controls: 'Press JUMP mid-air 3×', tip: 'Spawns glowing Sky-Cloud Steps under your hooves to reach sky vaults!' },
+    pet:       { name: 'Zippy Collector Pet', pill: '⭐ Zippy Pet',        short: 'ZIPPY PET',  col: '#facc15', emo: '⭐', dur: 15, isMount: false, controls: 'Automatic (240px)',     tip: 'Orbits Kai and zips out to scoop nearby coins, orbs, stars & relics!' },
+    owl:       { name: 'Prism Owl Scout',     pill: '🦉 Prism Owl',        short: 'PRISM OWL',  col: '#e879f9', emo: '🦉', dur: 15, isMount: false, controls: 'Automatic Scout',       tip: 'Reveals hidden traps, spawns 6 Rainbow Coins & doubles coin score!' },
+    starlight: { name: 'Starlight Wildcard',  pill: '✨ Starlight',        short: 'STARLIGHT',  col: '#c084fc', emo: '✨', dur: 10, isMount: false, controls: 'Moon-Hop + Magnet',     tip: 'Low-gravity jumps, 240px coin magnet & super-boings off dough & springs!' }
   };
   let powerDeck = [];
   let lastRolledPower = null;
@@ -2765,6 +2856,7 @@
       html += `<div class="power-pill" style="border-color:#fb923c;color:#fed7aa;">🔔 BONUS RUSH ${Math.ceil(state.bonusRush.timer)}s (${state.bonusRush.got}/${state.bonusRush.total})</div>`;
     }
     bar.innerHTML = html;
+    updatePetGuideBanner();
     const qg = document.getElementById('quest-guide');
     if (qg && state) {
       const m = state.mission;
@@ -2782,6 +2874,104 @@
         qg.textContent = `🎯 ${state.orbsGot}/3 ${state.w.orbIcon} • ${ev && ev.done ? '✅ Pet Event' : '🐾 Pet Event'} • ✨ PY Shrine`;
       }
     }
+  }
+  function drawPowerThumb(cvs, kind, fallbackEmoji) {
+    if (!cvs) return;
+    const c = cvs.getContext('2d');
+    c.clearRect(0, 0, cvs.width, cvs.height);
+    const sp = getPowerSprite(kind);
+    if (sp && sp.img.complete && sp.img.naturalWidth > 0) {
+      const r = sp.rect;
+      const pad = 2;
+      const maxS = Math.min(cvs.width, cvs.height) - pad * 2;
+      const asp = r.sw / r.sh;
+      const dw = asp >= 1 ? maxS : Math.round(maxS * asp);
+      const dh = asp >= 1 ? Math.round(maxS / asp) : maxS;
+      c.drawImage(sp.img, r.sx, r.sy, r.sw, r.sh, (cvs.width - dw) / 2, (cvs.height - dh) / 2, dw, dh);
+    } else {
+      c.font = '20px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(fallbackEmoji || '🐾', cvs.width / 2, cvs.height / 2 + 1);
+    }
+  }
+  function updatePetGuideBanner() {
+    const banner = document.getElementById('pet-guide-banner');
+    const titleEl = document.getElementById('pg-title');
+    const descEl = document.getElementById('pg-desc');
+    const pillEl = document.getElementById('pg-pill');
+    const fillEl = document.getElementById('pg-progress-fill');
+    const iconCvs = document.getElementById('pg-icon');
+    if (!banner || !state) return;
+    const ap = state.activePower || {};
+    const mountOrder = ['ember', 'capy', 'golem', 'toadstool', 'stag'];
+    const helperOrder = ['pet', 'owl', 'starlight'];
+    const activeMount = mountOrder.find(k => (ap[k] || 0) > 0);
+    const activeHelper = helperOrder.find(k => (ap[k] || 0) > 0);
+    const primary = activeMount || activeHelper || null;
+    if (primary) {
+      const meta = SURPRISE_META[primary];
+      const rem = ap[primary] || 0;
+      const maxD = Math.max(getPowerDuration(primary), rem);
+      banner.classList.add('pg-active');
+      banner.style.borderColor = meta.col;
+      const stack = (activeMount && activeHelper) ? ` + ${SURPRISE_META[activeHelper].emo}` : '';
+      titleEl.textContent = `${meta.emo} ${meta.name} (${Math.ceil(rem)}s)${stack}`;
+      titleEl.style.color = meta.col;
+      descEl.textContent = `${meta.controls} — ${meta.tip}`;
+      pillEl.textContent = 'All 8 ?';
+      fillEl.style.background = meta.col;
+      fillEl.style.width = `${Math.max(0, Math.min(100, (rem / maxD) * 100))}%`;
+      drawPowerThumb(iconCvs, primary, meta.emo);
+    } else if (ap.emberGlide > 0) {
+      banner.classList.add('pg-active');
+      banner.style.borderColor = '#fde047';
+      titleEl.textContent = `🪶 Safe Feather-Glide (${ap.emberGlide.toFixed(1)}s)`;
+      titleEl.style.color = '#fef08a';
+      descEl.textContent = 'Floating safely down! Steer ◀ ▶ to pick your landing spot.';
+      pillEl.textContent = 'All 8 ?';
+      fillEl.style.background = '#fde047';
+      fillEl.style.width = `${Math.max(0, Math.min(100, (ap.emberGlide / 1.5) * 100))}%`;
+      drawPowerThumb(iconCvs, 'ember', '🪶');
+    } else {
+      const idxTip = reducedMotion ? 0 : (Math.floor((state.time || 0) / 6) % SURPRISE_CYCLE.length);
+      const tipKind = SURPRISE_CYCLE[idxTip];
+      const meta = SURPRISE_META[tipKind];
+      banner.classList.remove('pg-active');
+      banner.style.borderColor = 'rgba(247, 200, 82, 0.55)';
+      titleEl.textContent = `🐾 Pet Tip: ${meta.name}`;
+      titleEl.style.color = '#fef08a';
+      descEl.textContent = `${meta.controls} — ${meta.tip}`;
+      pillEl.textContent = 'All 8 ?';
+      fillEl.style.width = '0%';
+      drawPowerThumb(iconCvs, tipKind, meta.emo);
+    }
+  }
+  function openPetGuideModal() {
+    if (!state) return;
+    modalOpen = true; bgm.sync();
+    keys.left = keys.right = keys.jump = keys.up = false;
+    const grid = document.getElementById('pet-guide-grid');
+    if (grid) {
+      grid.innerHTML = '';
+      for (const kind of SURPRISE_CYCLE) {
+        const meta = SURPRISE_META[kind];
+        const card = document.createElement('div');
+        card.className = 'pet-card';
+        card.style.borderColor = meta.col + '88';
+        const cvs = document.createElement('canvas');
+        cvs.width = 46; cvs.height = 46;
+        drawPowerThumb(cvs, kind, meta.emo);
+        const body = document.createElement('div');
+        body.innerHTML =
+          `<div class="pet-card-name" style="color:${meta.col}">${meta.emo} ${meta.name}</div>` +
+          `<div><span class="pet-ctrl-badge">${meta.controls}</span>` +
+          `<span class="pet-dur-badge">W1: ${Math.round(meta.dur * 1.6)}s • W2+: ${meta.dur}s</span></div>` +
+          `<div class="pet-card-tip">${meta.tip}</div>`;
+        card.appendChild(cvs);
+        card.appendChild(body);
+        grid.appendChild(card);
+      }
+    }
+    document.getElementById('pet-guide-modal').classList.add('open');
   }
   function updateHud() {
     document.getElementById('hearts').textContent = '❤️'.repeat(state.hearts) + '🤍'.repeat(3 - state.hearts);
@@ -3200,6 +3390,7 @@
       const tEl = document.getElementById('time-count');
       if (tEl) tEl.textContent = formatTime(state.elapsed);
       if (powerTicked || (state.bonusRush && state.bonusRush.active)) updatePowerBar();
+      else updatePetGuideBanner();
     } else if (apU.emberGlide > 0) {
       updatePowerBar();
     }
@@ -5559,7 +5750,7 @@
       const meta = SURPRISE_META[rk];
       const cardW = 248, cardH = 74;
       const rx = (rvw - cardW) / 2;
-      const ry = rvw <= 720 ? 214 : 114;
+      const ry = rvw <= 720 ? 250 : 124;
       const pulse = (!reducedMotion && rl.done) ? (1 + Math.sin(state.time * 22) * 0.045) : 1;
       ctx.save();
       ctx.translate(rx + cardW / 2, ry + cardH / 2);
@@ -5650,7 +5841,7 @@
   window.addEventListener('keydown', e => {
     if (e.isComposing) return;
     if (e.key === 'Escape') {
-      const closable = ['shrine-modal', 'map-modal', 'save-modal', 'npc-modal'];
+      const closable = ['shrine-modal', 'map-modal', 'save-modal', 'npc-modal', 'pet-guide-modal'];
       for (const id of closable) {
         const el = document.getElementById(id);
         if (el && el.classList.contains('open')) {
@@ -5669,6 +5860,7 @@
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (!keys.jump) triggerJump(); keys.jump = true; }
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash();
     if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E') && state && state.nearNpc && !modalOpen) openNpcMissionModal();
+    if ((e.code === 'KeyH' || e.key === 'h' || e.key === 'H') && !modalOpen) openPetGuideModal();
   });
   window.addEventListener('keyup', e => {
     if (e.isComposing) return;
@@ -5771,6 +5963,10 @@
   });
   document.getElementById('btn-clear-spell').addEventListener('click', () => { selectedSlots = []; renderShrineUI(); });
   document.getElementById('btn-cast-spell').addEventListener('click', castSpell);
+  document.getElementById('pet-guide-banner').addEventListener('click', () => { ensureAudio(); openPetGuideModal(); });
+  document.getElementById('btn-close-pet-guide').addEventListener('click', () => {
+    document.getElementById('pet-guide-modal').classList.remove('open'); modalOpen = !started; bgm.sync();
+  });
   document.getElementById('btn-close-shrine').addEventListener('click', () => {
     document.getElementById('shrine-modal').classList.remove('open'); modalOpen = false; bgm.sync();
   });
