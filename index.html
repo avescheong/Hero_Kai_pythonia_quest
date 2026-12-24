@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hero Kai: Pythonia Quest v8.6 — Cloud Kingdom Edition</title>
+<title>Hero Kai: Pythonia Quest v9.0 — Explorer & Pet Events</title>
 <style>
   :root {
     --ink: #2b1b12;
@@ -216,6 +216,11 @@
   .power-pill.capy { border-color: #84cc16; color: #d9f99d; }
   .power-pill.pet { border-color: #facc15; color: #fef08a; }
   .power-pill.starlight { border-color: #c084fc; color: #f3e8ff; }
+  .power-pill.golem { border-color: #34d399; color: #a7f3d0; }
+  .power-pill.toadstool { border-color: #f87171; color: #fecaca; }
+  .power-pill.stag { border-color: #38bdf8; color: #bae6fd; }
+  .power-pill.owl { border-color: #e879f9; color: #f5d0fe; }
+  .power-pill.petev { border-color: #fb923c; color: #ffedd5; }
   .syllabus-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: rgba(56, 189, 248, 0.12); border: 1.5px solid rgba(56, 189, 248, 0.4);
@@ -262,6 +267,8 @@
     box-shadow: 0 4px 12px rgba(0,0,0,0.28);
   }
   @media (max-width: 720px) {
+    .hud-capsule { max-width: calc(100vw - 24px); flex-wrap: nowrap; padding: 3px 6px; gap: 4px; font-size: 11px; overflow: hidden; }
+    .hud-btn { padding: 4px 6px; font-size: 10.5px; }
     #quest-guide { top: 96px; left: 12px; right: auto; font-size: 10.5px; }
     #power-bar { top: 126px; }
     #toast { top: 158px !important; }
@@ -344,7 +351,7 @@
     <div class="modal-card">
       <div class="badge">100% NON-VIOLENT • 11 SPELLS OF KINDNESS</div>
       <h1>Hero Kai: Pythonia Quest</h1>
-      <p>Explore <strong>all 11 Playable Worlds</strong> of Pythonia with the <em>Jump to the Cloud Kingdom</em> soundtrack! Spin <strong>★ Surprise Roulette</strong> blocks for <strong>Ember Flight</strong>, <strong>Turbo Capybara</strong>, <strong>Zippy Collector Pet</strong>, and <strong>Starlight Feather-Magnet</strong>!</p>
+      <p>Explore <strong>bigger 3-Act worlds</strong> with an Act 2.5 <strong>Power Playground</strong>, <strong>11 Special Pet Events</strong>, and <strong>8 non-repeating Special Powers</strong>! Play <strong>Story</strong> freely (longer pet power on W1!), or tackle <strong>Trickster / Spicy</strong> where the Goal Flag unlocks after the World Quest, Pet Event &amp; Rune Shrine!</p>
       <div class="tip-box">
         <strong>Move:</strong> A / D or Arrows &bull; <strong>Jump:</strong> Space / W / Up &bull; <strong>Dash:</strong> Shift<br>
         <strong>Tip:</strong> Bop golden <strong>?</strong> blocks, ride moving planks, bounce on springs &amp; Static Puffs for <strong>Combo Streaks</strong>, and click <strong>💾 Save</strong> anytime!
@@ -353,17 +360,17 @@
         <button class="diff-btn active" type="button" data-diff="story">
           <span class="db-icon">🌟</span>
           <span class="db-name">Story</span>
-          <span class="db-sub">Fair &amp; friendly<br>11 Spells</span>
+          <span class="db-sub">Free-play flag<br>Skip OK</span>
         </button>
         <button class="diff-btn" type="button" data-diff="trickster">
           <span class="db-icon">😈</span>
           <span class="db-name">Trickster</span>
-          <span class="db-sub">Playful pranks<br>&amp; fake traps</span>
+          <span class="db-sub">Quest + Event<br>+ Shrine lock</span>
         </button>
         <button class="diff-btn" type="button" data-diff="spicy">
           <span class="db-icon">💀</span>
           <span class="db-name">Spicy</span>
-          <span class="db-sub">Extra chaos<br>&amp; runaway flag</span>
+          <span class="db-sub">Full quest lock<br>&amp; extra chaos</span>
         </button>
       </div>
       <div class="btn-row">
@@ -584,13 +591,50 @@
     pet:       { sx: 18,  sy: 287, sw: 220, sh: 193 },
     starlight: { sx: 274, sy: 272, sw: 220, sh: 224 }
   };
-  const SURPRISE_CYCLE = ['ember', 'capy', 'pet', 'starlight'];
-  const SURPRISE_META = {
-    ember:     { name: 'Ember Flight',       pill: '🐉 Ember Flight',     short: 'EMBER',     col: '#fb923c', emo: '🐉', dur: 10 },
-    capy:      { name: 'Turbo Capybara',     pill: '🦫 Turbo Capybara',   short: 'CAPYBARA',  col: '#84cc16', emo: '🦫', dur: 12 },
-    pet:       { name: 'Zippy Pet',          pill: '⭐ Zippy Pet',        short: 'ZIPPY PET', col: '#facc15', emo: '⭐', dur: 15 },
-    starlight: { name: 'Starlight Wildcard', pill: '✨ Starlight',        short: 'STARLIGHT', col: '#c084fc', emo: '✨', dur: 10 }
+  const power90Img = loadImg('assets/img_54.webp');
+  const POWER90_RECTS = {
+    golem:     { sx: 28,  sy: 14,  sw: 199, sh: 228 },
+    toadstool: { sx: 288, sy: 14,  sw: 192, sh: 228 },
+    stag:      { sx: 29,  sy: 270, sw: 198, sh: 228 },
+    owl:       { sx: 272, sy: 291, sw: 224, sh: 186 }
   };
+  function getPowerSprite(kind) {
+    if (POWER86_RECTS[kind]) return { img: power86Img, rect: POWER86_RECTS[kind] };
+    if (POWER90_RECTS[kind]) return { img: power90Img, rect: POWER90_RECTS[kind] };
+    return null;
+  }
+  const SURPRISE_CYCLE = ['ember', 'capy', 'golem', 'toadstool', 'stag', 'pet', 'owl', 'starlight'];
+  const SURPRISE_META = {
+    ember:     { name: 'Ember Flight',        pill: '🐉 Ember Flight',     short: 'EMBER',      col: '#fb923c', emo: '🐉', dur: 10, isMount: true },
+    capy:      { name: 'Turbo Capybara',      pill: '🦫 Turbo Capybara',   short: 'CAPYBARA',   col: '#84cc16', emo: '🦫', dur: 12, isMount: true },
+    golem:     { name: 'Moss Golem Stomp',    pill: '🪨 Moss Golem',       short: 'GOLEM',      col: '#34d399', emo: '🪨', dur: 12, isMount: true },
+    toadstool: { name: 'Bouncy Toadstool',    pill: '🍄 Bouncy Toadstool', short: 'TOADSTOOL',  col: '#f87171', emo: '🍄', dur: 12, isMount: true },
+    stag:      { name: 'Cloud Stag Leaper',   pill: '🦌 Cloud Stag',       short: 'CLOUD STAG', col: '#38bdf8', emo: '🦌', dur: 12, isMount: true },
+    pet:       { name: 'Zippy Collector Pet', pill: '⭐ Zippy Pet',        short: 'ZIPPY PET',  col: '#facc15', emo: '⭐', dur: 15, isMount: false },
+    owl:       { name: 'Prism Owl Scout',     pill: '🦉 Prism Owl',        short: 'PRISM OWL',  col: '#e879f9', emo: '🦉', dur: 15, isMount: false },
+    starlight: { name: 'Starlight Wildcard',  pill: '✨ Starlight',        short: 'STARLIGHT',  col: '#c084fc', emo: '✨', dur: 10, isMount: false }
+  };
+  let powerDeck = [];
+  let lastRolledPower = null;
+  function drawNextPower() {
+    if (powerDeck.length === 0) {
+      powerDeck = [...SURPRISE_CYCLE];
+      for (let i = powerDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [powerDeck[i], powerDeck[j]] = [powerDeck[j], powerDeck[i]];
+      }
+      if (powerDeck.length > 1 && powerDeck[powerDeck.length - 1] === lastRolledPower) {
+        [powerDeck[0], powerDeck[powerDeck.length - 1]] = [powerDeck[powerDeck.length - 1], powerDeck[0]];
+      }
+    }
+    const next = powerDeck.pop();
+    lastRolledPower = next;
+    return next;
+  }
+  function getPowerDuration(kind) {
+    const base = (SURPRISE_META[kind] && SURPRISE_META[kind].dur) || 12;
+    return worldIdx === 0 ? Math.round(base * 1.6) : base;
+  }
   const TRICK_RECTS = {
     spring: { sx: 73,  sy: 66,  sw: 110, sh: 150 }, // 0: cheeky purple spring
     flag:   { sx: 320, sy: 52,  sw: 139, sh: 164 }, // 1: fake decoy purple flag
@@ -844,7 +888,27 @@
       playTone(988, 1480, 0.08, 'sine', 0.07);
       playTone(1318, 1760, 0.07, 'triangle', 0.05, 0.04);
     },
-    starlightAura: () => [587, 740, 880, 1175].forEach((f, i) => playTone(f, f * 1.03, 0.18, 'sine', 0.09, i * 0.05))
+    starlightAura: () => [587, 740, 880, 1175].forEach((f, i) => playTone(f, f * 1.03, 0.18, 'sine', 0.09, i * 0.05)),
+    golemStomp: () => {
+      playTone(145, 58, 0.24, 'triangle', 0.18);
+      playNoiseWhoosh(0.18, 0.08, 300, 900);
+    },
+    toadBoing: (n = 1) => {
+      const m = 1 + (n - 1) * 0.16;
+      playTone(210 * m, 640 * m, 0.20, 'sine', 0.15);
+      playTone(420 * m, 880 * m, 0.12, 'triangle', 0.09, 0.04);
+    },
+    stagLeap: () => {
+      playNoiseWhoosh(0.20, 0.07, 700, 2200);
+      [659, 880, 1175].forEach((f, i) => playTone(f, f * 1.04, 0.14, 'sine', 0.09, i * 0.04));
+    },
+    owlHoot: () => {
+      playTone(740, 620, 0.12, 'sine', 0.09);
+      playTone(880, 1175, 0.16, 'triangle', 0.08, 0.09);
+    },
+    ringChime: () => [784, 988, 1318, 1568].forEach((f, i) => playTone(f, f * 1.02, 0.12, 'sine', 0.09, i * 0.035)),
+    petEventStart: () => [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, f * 1.02, 0.15, 'triangle', 0.11, i * 0.05)),
+    petEventWin: () => [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => playTone(f, f * 1.04, 0.18, 'triangle', 0.12, i * 0.055))
   };
 
   // v8.6 Hybrid Studio MP3 Soundtrack ("Jump to the Cloud Kingdom") + Tempo Lift + Modal Ducking + Offline Chiptune Fallback
@@ -877,7 +941,7 @@
       if (!started || !state || state.won) return 'pause';
       if (modalOpen) return 'duck';
       const ap = state.activePower || {};
-      if ((state.kai && (state.kai.onMount || state.kai.onBoat)) || ap.ember > 0 || ap.capy > 0) return 'ride';
+      if ((state.kai && (state.kai.onMount || state.kai.onBoat)) || ap.ember > 0 || ap.capy > 0 || ap.golem > 0 || ap.toadstool > 0 || ap.stag > 0 || (state.petEvent && state.petEvent.active && !state.petEvent.done)) return 'ride';
       if (state.flagPrank && state.flagPrank.dodgesDone > 0 && state.flagPrank.runsLeft > 0) return 'chase';
       return 'adventure';
     }
@@ -976,6 +1040,7 @@
     bestScores: {},      // { worldId: number }
     bestTimes: {},       // { worldId: seconds }
     missionsDone: {},    // { worldId: true }
+    petEventsDone: {},   // { worldId: true }
     totalCoins: 0,
     hatIdx: 0,
     pupName: 'String',
@@ -1021,7 +1086,8 @@
       td: Object.keys(studentSave.tricksterDone || {}).map(Number),
       sd: Object.keys(studentSave.spicyDone || {}).map(Number),
       sk: Object.keys(studentSave.skyStars || {}).map(Number),
-      bb: studentSave.bestBonks || {}
+      bb: studentSave.bestBonks || {},
+      pe: Object.keys(studentSave.petEventsDone || {}).map(Number)
     };
     return 'KAI2-' + btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
   }
@@ -1050,6 +1116,8 @@
       studentSave.skyStars = {};
       (obj.sk || []).forEach(id => { studentSave.skyStars[id] = true; });
       studentSave.bestBonks = (obj.bb && typeof obj.bb === 'object') ? obj.bb : {};
+      studentSave.petEventsDone = {};
+      (obj.pe || []).forEach(id => { studentSave.petEventsDone[id] = true; });
       persistStudentSave(false);
       return true;
     } catch (e) { return false; }
@@ -1784,12 +1852,14 @@
 
   WORLDS.forEach((w, idx) => {
     const splitX = w.shrine.x - 180;
-    const SHIFT = 950;
+    const ACT25_EXTRA = 1350;
+    const SHIFT = 950 + ACT25_EXTRA; // v9.0: 3-Act Explorer Worlds (~5,500px)!
     const FINISH_EXTRA = 460; // Roomy finish playground for the 3-dodge Runaway Goal Flag!
     w.worldW += SHIFT + FINISH_EXTRA;
-    w.parGold = 55;
-    w.parSilver = 85;
+    w.parGold = 85;
+    w.parSilver = 125;
     w.act2X = splitX;
+    w.act25X = splitX + 970;
     const newPlats = [];
     for (const p of w.platforms) {
       if (p.cx != null) {
@@ -1815,6 +1885,33 @@
     const act2Plats = buildAct2Layout(idx, splitX);
     w.act2Plats = act2Plats;
     newPlats.push(...act2Plats);
+
+    // v9.0 Act 2.5 Power Playground & Pet Event Meadow (100% jump-verified, gap <= 115px)
+    const px = w.act25X;
+    const skyStyle = idx % 4 === 1 ? 'vine' : (idx % 4 === 2 ? 'brass' : (idx % 4 === 3 ? 'crystal' : 'wood'));
+    const pgPlats = [
+      { x: px, y: 455, w: 235, h: 130, type: 'ground' },
+      idx % 3 === 1
+        ? { x: px + 285, y: 405, w: 145, h: 26, type: 'dough' }
+        : { x: px + 285, y: 405, w: 145, h: 24, type: 'float' },
+      { x: px + 475, y: 365, w: 145, h: 24, type: 'float' },
+      idx % 3 === 2
+        ? { x: px + 650, y: 385, w: 130, h: 24, type: 'moving', ax: px + 640, bx: px + 760, ay: 385, by: 315, spd: 1.45 }
+        : { x: px + 665, y: 395, w: 145, h: 24, type: 'awning' },
+      { x: px + 855, y: 355, w: 145, h: 24, type: 'float' },
+      { x: px + 1095, y: 445, w: 195, h: 140, type: 'ground' },
+      // High Secret Sky-Vault ledge with Treasure Chest
+      { x: px + 610, y: 170, w: 175, h: 22, type: 'sky', style: skyStyle, isSky: true }
+    ];
+    w.act25Plats = pgPlats;
+    newPlats.push(...pgPlats);
+    w.chests = w.chests || [];
+    w.chests.push({ x: px + 675, y: 128 });
+    w.powerRings = [
+      { x: px + 375, y: 305 },
+      { x: px + 685, y: 225 },
+      { x: px + 960, y: 295 }
+    ];
 
     // v8.5: 11 BESPOKE FINISH ARENAS (Zero Repeated Flag Layouts!) + Validated Reachable Dodge Nodes
     const lastGround = newPlats.filter(p => p.type === 'ground').reduce((best, p) => (!best || p.x > best.x) ? p : best, null);
@@ -1998,17 +2095,25 @@
     }
     w.bopBlocks.push({ x: rx0, y: ry0, reward: 'surprise', label: '★' });
 
+    const SHOWCASE_POWERS = ['ember', 'capy', 'golem', 'toadstool', 'stag', 'pet', 'owl', 'starlight', 'stag', 'owl', 'ember'];
     w.checkpoints.push({ x: Math.round(gStart.x + gStart.w * 0.55), y: gStart.y - 56 });
-    const sKind1 = SURPRISE_CYCLE[idx % SURPRISE_CYCLE.length];
-    const sKind2 = SURPRISE_CYCLE[(idx + 1) % SURPRISE_CYCLE.length];
+    w.checkpoints.push({ x: px + 55, y: 399 });
+    const sKind1 = SHOWCASE_POWERS[idx % SHOWCASE_POWERS.length];
+    const sKind2 = SURPRISE_CYCLE[(idx + 3) % SURPRISE_CYCLE.length];
+    const sKind3 = SHOWCASE_POWERS[(idx + 4) % SHOWCASE_POWERS.length];
     w.bopBlocks.push({ x: Math.round(gStart.x + 52), y: gStart.y - 110, reward: 'surprise', label: '★' });
     w.springs = w.springs || [];
     w.springs.push({ x: Math.round(gMid.x + gMid.w - 42), y: gMid.y - 40 });
     w.puffs.push({ x: Math.round(gMid.x + gMid.w * 0.45), y: gMid.y - 50, minX: gMid.x + 16, maxX: gMid.x + gMid.w - 58 });
+    w.puffs.push({ x: px + 540, y: 315, minX: px + 485, maxX: px + 590 });
     w.powerups = [
       { x: 540, y: 315, kind: sKind1 },
-      { x: Math.round(highP.x + highP.w * 0.5), y: highP.y - 54, kind: sKind2 }
+      { x: Math.round(highP.x + highP.w * 0.5), y: highP.y - 54, kind: sKind2 },
+      { x: px + 115, y: 390, kind: sKind3 } // Guaranteed Power Pedestal at Act 2.5 Playground!
     ];
+    for (let ci = 0; ci < 5; ci++) {
+      w.coins.push([px + 625 + ci * 35, 130 - Math.sin((ci / 4) * Math.PI) * 26]);
+    }
     for (let ci = 0; ci < 5; ci++) {
       w.coins.push([Math.round(highP.x + 12 + ci * Math.max(22, (highP.w - 24) / 4)), highP.y - 36 - Math.sin((ci / 4) * Math.PI) * 24]);
     }
@@ -2044,6 +2149,21 @@
     { npc: 'Windmill Artisan',  icon: '🔔', short: 'Chimes',  title: 'Clockwork Brass Wind Chimes',   story: 'Three musical chimes flew off my spinning blades! Hop the 3-beat orbits to collect them and restore the town melody.', rewardPower: 'shield' },
     { npc: 'Caravan Guide',     icon: '📦', short: 'Parcels', title: 'Starlight Kindness Parcels',    story: 'Three gift parcels bounced off the Sky-Rail Express! Gather them so every village receives their starlight supplies.', rewardPower: 'feather' },
     { npc: 'Baby Mantis',       icon: '🌿', short: 'Petals',  title: 'Harmony Petals for the Citadel', story: 'Help me gather 3 glowing Harmony Petals! Together with the Harmony Bells, they will bring pure peace to the Bug King.', rewardPower: 'shield' }
+  ];
+
+  // --- v9.0 Special World Pet Events (1 per World, 4 Joyful Non-Violent Archetypes) ---
+  const WORLD_PET_EVENTS = [
+    { type: 'parade', petKind: 'pet',       icon: '🐶', petName: 'String',      title: 'Meadow Coin Parade' },
+    { type: 'rescue', petKind: 'toadstool', icon: '🍄', petName: 'Toadstool',   title: 'Canopy Bubble Rescue' },
+    { type: 'race',   petKind: 'capy',      icon: '🦫', petName: 'Turbo Capy',  title: 'Forge Turbo Dash' },
+    { type: 'rings',  petKind: 'ember',     icon: '🐉', petName: 'Ember',       title: 'Grove Sky-Ring Soar' },
+    { type: 'parade', petKind: 'owl',       icon: '🦉', petName: 'Prism Owl',   title: 'Crystal Prism Trail' },
+    { type: 'rescue', petKind: 'capy',      icon: '🦫', petName: 'Capybara',    title: 'Bakery Bubble Pop' },
+    { type: 'race',   petKind: 'stag',      icon: '🦌', petName: 'Cloud Stag',  title: 'Twin-Bridge Leap Race' },
+    { type: 'rings',  petKind: 'stag',      icon: '🦌', petName: 'Cloud Stag',  title: 'Signal Sky-Ring Leap' },
+    { type: 'parade', petKind: 'pet',       icon: '⭐', petName: 'Cloud-Otter', title: 'Windmill Spark Parade' },
+    { type: 'rescue', petKind: 'pet',       icon: '⭐', petName: 'Cloud-Otter', title: 'Starlight Bubble Rescue' },
+    { type: 'rings',  petKind: 'ember',     icon: '🐉', petName: 'Ember',       title: 'Citadel Crown Flight' }
   ];
 
   // --- Runtime State ---
@@ -2341,10 +2461,18 @@
       },
       sky: _skyPack,
       skyStarGot: !!studentSave.skyStars[idx],
-      activePower: { feather: 0, magnet: 0, shield: false, ember: 0, emberGlide: 0, capy: 0, pet: 0, starlight: 0 },
+      activePower: { feather: 0, magnet: 0, shield: false, ember: 0, emberGlide: 0, capy: 0, golem: 0, toadstool: 0, stag: 0, pet: 0, owl: 0, starlight: 0 },
       roulette: null,
-      lastRouletteKind: null,
       collectorPet: null,
+      scoutOwl: null,
+      tempClouds: [],
+      stompWaves: [],
+      rainbowCoins: [],
+      stompCd: 0,
+      toadChain: 0,
+      toadWindow: 0,
+      gateBounceCd: 0,
+      powerRings: (w.powerRings || []).map(r => ({ ...r, got: false })),
       powerups: (w.powerups || []).map(p => ({ ...p, got: false })),
       combo: 0, shrineSolved: false, bridgeReveal: 0, bridgePoppedCount: 0,
       mistAlpha: w.misty ? 0.16 : 0,
@@ -2375,20 +2503,32 @@
       mission: (() => {
         const m = WORLD_MISSIONS[idx] || WORLD_MISSIONS[0];
         const ax = w.act2X || 1800;
-        const adv = _diff !== 'story' && _skyPack && _skyPack.skyPlatforms && _skyPack.skyPlatforms.length >= 2;
+        const pxE = w.act25X || (ax + 970);
+        const adv = _diff !== 'story' && _skyPack && _skyPack.skyPlatforms && _skyPack.skyPlatforms.length >= 1;
         const sp0 = adv ? _skyPack.skyPlatforms[0] : null;
-        const sp2 = adv ? _skyPack.skyPlatforms[_skyPack.skyPlatforms.length - 1] : null;
         return {
-          ...m, active: false, done: !!studentSave.missionsDone[idx], got: 0, total: 3,
+          ...m, active: true, done: _diff === 'story' ? !!studentSave.missionsDone[idx] : false, got: 0, total: 3,
           items: adv ? [
             { x: Math.round(sp0.x + sp0.w * 0.5), y: sp0.y - 34, got: false },
-            { x: Math.round(sp2.x + sp2.w * 0.5), y: sp2.y - 34, got: false },
-            { x: ax + 780 + (idx % 3) * 35, y: 350 - (idx % 2) * 18, got: false }
+            { x: ax + 460, y: 325, got: false },
+            { x: pxE + 685, y: 345, got: false }
           ] : [
             { x: 430, y: 335, got: false },
-            { x: ax + 355, y: 340, got: false },
-            { x: ax + 835, y: 365, got: false }
+            { x: ax + 455, y: 330, got: false },
+            { x: pxE + 685, y: 345, got: false }
           ]
+        };
+      })(),
+      petEvent: (() => {
+        const ev = WORLD_PET_EVENTS[idx] || WORLD_PET_EVENTS[0];
+        const pxE = w.act25X || (w.act2X + 970);
+        return {
+          ...ev,
+          archX: pxE + 165, archY: 455,
+          finishX: pxE + 1090,
+          active: false, done: _diff === 'story' ? !!(studentSave.petEventsDone && studentSave.petEventsDone[idx]) : false,
+          cd: 0, timer: 18, got: 0, total: ev.type === 'parade' ? 8 : (ev.type === 'rescue' ? 3 : (ev.type === 'rings' ? 5 : 1)),
+          items: [], racerX: pxE + 210, wonFirst: false
         };
       })(),
       bonusRush: {
@@ -2443,11 +2583,71 @@
     if (msg) addFloatText(x, y, msg, '#e879f9');
   }
 
+  function getMissingGateTasks() {
+    if (!state || state.difficulty === 'story') return [];
+    const miss = [];
+    if (state.mission && !state.mission.done) miss.push('📜 Quest');
+    if (state.petEvent && !state.petEvent.done) miss.push('🐾 Pet Event');
+    if (!state.shrineSolved) miss.push('✨ Shrine');
+    return miss;
+  }
+  function clearMounts(ap) {
+    ap.ember = 0; ap.emberGlide = 0; ap.capy = 0; ap.golem = 0; ap.toadstool = 0; ap.stag = 0;
+  }
+  function startPetEvent(ev) {
+    if (!ev || ev.done || ev.active || ev.cd > 0) return;
+    const pxE = state.w.act25X || (state.w.act2X + 970);
+    ev.active = true; ev.got = 0; ev.timer = ev.type === 'parade' ? 18 : 99;
+    ev.racerX = pxE + 210; ev.wonFirst = false;
+    if (ev.type === 'parade') {
+      ev.items = Array.from({ length: 10 }, (_, i) => ({
+        x: pxE + 260 + i * 86,
+        y: 350 - Math.sin((i / 9) * Math.PI) * 90 - (i % 2) * 28,
+        got: false
+      }));
+    } else if (ev.type === 'rescue') {
+      ev.items = [
+        { x: pxE + 420, y: 318, got: false, birdY: 318 },
+        { x: pxE + 690, y: 265, got: false, birdY: 265 },
+        { x: pxE + 950, y: 310, got: false, birdY: 310 }
+      ];
+    } else if (ev.type === 'rings') {
+      ev.items = [
+        { x: pxE + 340, y: 260, got: false },
+        { x: pxE + 510, y: 165, got: false },
+        { x: pxE + 685, y: 140, got: false },
+        { x: pxE + 860, y: 175, got: false },
+        { x: pxE + 1020, y: 250, got: false }
+      ];
+    } else {
+      ev.items = [];
+    }
+    if ((state.activePower[ev.petKind] || 0) < 6) {
+      grantPowerUp(ev.petKind, ev.archX, ev.archY - 48);
+    }
+    sfx.petEventStart();
+    spawnParticles(ev.archX, ev.archY - 40, '#fde047', 26, 210);
+    showToast(`${ev.icon} PET EVENT: ${ev.title}! Team up with ${ev.petName}!`, 3200);
+    bgm.sync(); updatePowerBar();
+  }
+  function completePetEvent(ev, bonusMsg) {
+    if (!ev || ev.done) return;
+    ev.active = false; ev.done = true;
+    studentSave.petEventsDone = studentSave.petEventsDone || {};
+    studentSave.petEventsDone[worldIdx] = true;
+    persistStudentSave(true);
+    addScore(400, state.kai.x + state.kai.w / 2, state.kai.y - 28, bonusMsg || '🐾 PET EVENT COMPLETE! +400!');
+    for (const key of SURPRISE_CYCLE) {
+      if ((state.activePower[key] || 0) > 0) state.activePower[key] += 6;
+    }
+    sfx.petEventWin();
+    spawnParticles(state.kai.x + state.kai.w / 2, state.kai.y, '#4ade80', 34, 250);
+    showToast(`🎉 ${ev.title} Complete! +400 Score & +6s Power Refill!`, 3400);
+    bgm.sync(); updatePowerBar();
+  }
   function startPowerRoulette(x, y) {
     if (!state) return;
-    const pool = SURPRISE_CYCLE.filter(k => k !== state.lastRouletteKind);
-    const targetKind = pool[Math.floor(Math.random() * pool.length)] || SURPRISE_CYCLE[0];
-    state.lastRouletteKind = targetKind;
+    const targetKind = drawNextPower();
     state.roulette = {
       timer: 0.95, total: 0.95, idx: 0,
       targetKind, tickAcc: 0, flashT: 0, done: false
@@ -2459,31 +2659,63 @@
   function grantPowerUp(kind, x, y) {
     const ap = state.activePower;
     const k = state.kai;
+    const dur = getPowerDuration(kind);
+    const wTag = worldIdx === 0 ? ' (W1 Bonus!)' : '';
     if (kind === 'ember') {
-      ap.ember = 10; ap.emberGlide = 0; ap.capy = 0;
+      clearMounts(ap); ap.ember = dur;
       k.climbing = false; k.onGround = false; k.vy = Math.min(k.vy, -180);
       sfx.emberTakeoff();
-      addScore(100, x, y, '🐉 EMBER FLIGHT! 10s');
-      showToast('🐉 Ember Flight (10s): Hold ▲ / JUMP to climb, ◀ / ▶ to steer! Safe 1.5s feather-glide at the end!', 3200);
+      addScore(100, x, y, `🐉 EMBER FLIGHT! ${dur}s`);
+      showToast(`🐉 Ember Flight (${dur}s${wTag}): Hold ▲ / JUMP to climb, safe 1.5s glide at the end!`, 3200);
       spawnParticles(x, y, '#fb923c', 26, 220);
     } else if (kind === 'capy') {
-      ap.capy = 12; ap.ember = 0; ap.emberGlide = 0;
+      clearMounts(ap); ap.capy = dur;
       sfx.capySqueak();
-      addScore(100, x, y, '🦫 TURBO CAPYBARA! 12s');
-      showToast('🦫 Turbo Capybara (12s): 1.45× turbo run speed + 1.35× super jumps!', 3000);
+      addScore(100, x, y, `🦫 TURBO CAPYBARA! ${dur}s`);
+      showToast(`🦫 Turbo Capybara (${dur}s${wTag}): 1.45× turbo run speed + 1.35× super jumps!`, 3000);
       spawnParticles(x, y, '#a3e635', 24, 200);
+    } else if (kind === 'golem') {
+      clearMounts(ap); ap.golem = dur;
+      sfx.golemStomp();
+      addScore(100, x, y, `🪨 MOSS GOLEM! ${dur}s`);
+      showToast(`🪨 Moss Golem (${dur}s${wTag}): Immune to wind & crumble clouds! Stomp for coins & flip switches!`, 3200);
+      spawnParticles(x, y, '#34d399', 26, 210);
+    } else if (kind === 'toadstool') {
+      clearMounts(ap); ap.toadstool = dur; state.toadChain = 0; state.toadWindow = 0;
+      sfx.toadBoing(1);
+      addScore(100, x, y, `🍄 BOUNCY TOADSTOOL! ${dur}s`);
+      showToast(`🍄 Bouncy Toadstool (${dur}s${wTag}): Chain hops go higher & cheer nearby Static Puffs!`, 3200);
+      spawnParticles(x, y, '#f87171', 26, 210);
+    } else if (kind === 'stag') {
+      clearMounts(ap); ap.stag = dur; k.airJumps = 3;
+      sfx.stagLeap();
+      addScore(100, x, y, `🦌 CLOUD STAG! ${dur}s`);
+      showToast(`🦌 Cloud Stag (${dur}s${wTag}): Press JUMP mid-air (3×) to spawn glowing Cloud Steps!`, 3200);
+      spawnParticles(x, y, '#38bdf8', 26, 215);
     } else if (kind === 'pet') {
-      ap.pet = 15;
+      ap.pet = dur;
       state.collectorPet = { x: k.x + k.w / 2 - k.facing * 42, y: k.y - 16, angle: 0, mode: 'orbit', target: null, facing: k.facing };
       sfx.petZip();
-      addScore(100, x, y, '⭐ ZIPPY PET! 15s');
-      showToast('⭐ Zippy Collector Pet (15s): Automatically scoops nearby coins, orbs & relics (240px)!', 3000);
+      addScore(100, x, y, `⭐ ZIPPY PET! ${dur}s`);
+      showToast(`⭐ Zippy Collector Pet (${dur}s${wTag}): Auto-scoops nearby coins, orbs & relics (240px)!`, 3000);
       spawnParticles(x, y, '#facc15', 24, 200);
+    } else if (kind === 'owl') {
+      ap.owl = dur;
+      state.scoutOwl = { x: k.x + k.facing * 72, y: k.y - 28, facing: k.facing };
+      state.rainbowCoins = Array.from({ length: 6 }, (_, i) => ({
+        x: Math.min(state.w.worldW - 120, k.x + 120 + i * 115),
+        y: Math.max(120, Math.min(390, k.y - 25 - (i % 3) * 32)),
+        got: false
+      }));
+      sfx.owlHoot();
+      addScore(100, x, y, `🦉 PRISM OWL! ${dur}s`);
+      showToast(`🦉 Prism Owl Scout (${dur}s${wTag}): Reveals traps & 6 Secret Rainbow Coins + 2× coin score!`, 3200);
+      spawnParticles(x, y, '#e879f9', 26, 215);
     } else if (kind === 'starlight') {
-      ap.starlight = 10; k.airJumps = 1;
+      ap.starlight = dur; k.airJumps = 1;
       sfx.starlightAura();
-      addScore(100, x, y, '✨ STARLIGHT WILDCARD! 10s');
-      showToast('✨ Starlight Feather-Magnet (10s): Moon-hops + 240px magnet aura + extra-springy bounces!', 3200);
+      addScore(100, x, y, `✨ STARLIGHT WILDCARD! ${dur}s`);
+      showToast(`✨ Starlight Feather-Magnet (${dur}s${wTag}): Moon-hops + 240px magnet + super-boings!`, 3200);
       spawnParticles(x, y, '#c084fc', 26, 215);
     } else if (kind === 'feather') {
       ap.feather = 14; k.airJumps = 1;
@@ -2512,8 +2744,17 @@
     if (ap.ember > 0) html += `<div class="power-pill ember">🐉 Ember Flight ${Math.ceil(ap.ember)}s</div>`;
     else if (ap.emberGlide > 0) html += `<div class="power-pill glide">🪶 Feather-Glide ${ap.emberGlide.toFixed(1)}s</div>`;
     if (ap.capy > 0) html += `<div class="power-pill capy">🦫 Turbo Capybara ${Math.ceil(ap.capy)}s</div>`;
+    if (ap.golem > 0) html += `<div class="power-pill golem">🪨 Moss Golem ${Math.ceil(ap.golem)}s</div>`;
+    if (ap.toadstool > 0) html += `<div class="power-pill toadstool">🍄 Toadstool ${Math.ceil(ap.toadstool)}s</div>`;
+    if (ap.stag > 0) html += `<div class="power-pill stag">🦌 Cloud Stag ${Math.ceil(ap.stag)}s</div>`;
     if (ap.pet > 0) html += `<div class="power-pill pet">⭐ Zippy Pet ${Math.ceil(ap.pet)}s</div>`;
+    if (ap.owl > 0) html += `<div class="power-pill owl">🦉 Prism Owl ${Math.ceil(ap.owl)}s</div>`;
     if (ap.starlight > 0) html += `<div class="power-pill starlight">✨ Starlight ${Math.ceil(ap.starlight)}s</div>`;
+    if (state.petEvent && state.petEvent.active && !state.petEvent.done) {
+      const ev = state.petEvent;
+      const tStr = ev.type === 'parade' ? ` ${Math.ceil(ev.timer)}s` : '';
+      html += `<div class="power-pill petev">${ev.icon} ${ev.title}${tStr} (${ev.got}/${ev.total})</div>`;
+    }
     if (ap.feather > 0) html += `<div class="power-pill">🪶 Wind Feather ${Math.ceil(ap.feather)}s</div>`;
     if (ap.magnet > 0) html += `<div class="power-pill magnet">🧲 Lotus Magnet ${Math.ceil(ap.magnet)}s</div>`;
     if (ap.shield) html += `<div class="power-pill shield">🫧 Harmony Shield</div>`;
@@ -2527,18 +2768,18 @@
     const qg = document.getElementById('quest-guide');
     if (qg && state) {
       const m = state.mission;
-      if (state.shrineSolved) {
-        qg.textContent = '🚩 Bridge Open! Sprint right to the Goal Flag for your Time Medal!';
+      const miss = getMissingGateTasks();
+      const ev = state.petEvent;
+      if (state.difficulty !== 'story') {
+        qg.textContent = miss.length > 0
+          ? `🔒 Goal Sealed — ${m.done ? '✅' : `📜 ${m.got}/${m.total}`} • ${ev && ev.done ? '✅' : '🐾 Event'} • ${state.shrineSolved ? '✅' : '✨ Shrine'}`
+          : '🔓 Goal Flag UNLOCKED! Sprint right to win!';
+      } else if (state.shrineSolved) {
+        qg.textContent = '🚩 Bridge Open! Sprint right to the Goal Flag!';
       } else if (m && m.active && !m.done) {
-        qg.textContent = `💚 Mission: Follow green ${m.icon} beacons & edge arrow (${m.got}/${m.total}) • Then ✨ PY Shrine!`;
-      } else if (state.orbsGot >= state.orbsList.length) {
-        qg.textContent = '✨ All 3 rescued! Go right to the glowing PY Rune Shrine to cast your spell!';
-      } else if (m && !m.done) {
-        const sq = (state.sky && state.sky.skyQuest && !state.sky.skyQuest.done) ? ` • ⭐ ${state.sky.skyQuest.title}` : '';
-        qg.textContent = `🎯 Talk to ${m.npc.split(' ')[0]} (💬) • Rescue ${state.orbsGot}/3 ${state.w.orbIcon}${sq}`;
+        qg.textContent = `💚 Quest ${m.icon} ${m.got}/${m.total} • ${ev && ev.done ? '✅ Pet Event' : '🐾 Pet Event'} • Story (Free-Play!)`;
       } else {
-        const sq = (state.sky && state.sky.skyQuest && !state.sky.skyQuest.done) ? ` • ⭐ ${state.sky.skyQuest.title}` : '';
-        qg.textContent = `🎯 Rescue ${state.orbsGot}/3 ${state.w.orbIcon} ${state.w.orbName}${sq}`;
+        qg.textContent = `🎯 ${state.orbsGot}/3 ${state.w.orbIcon} • ${ev && ev.done ? '✅ Pet Event' : '🐾 Pet Event'} • ✨ PY Shrine`;
       }
     }
   }
@@ -2730,6 +2971,9 @@
         if (!cc.gone) list.push({ x: cc.x, y: cc.y, w: cc.w, h: cc.h, type: 'crumbleRef', cc, isSky: true });
       }
     }
+    if (state.tempClouds && state.tempClouds.length > 0) {
+      for (const tc of state.tempClouds) list.push(tc);
+    }
     return list;
   }
 
@@ -2804,17 +3048,37 @@
       return;
     }
     if (k.onGround || k.coyote > 0) {
-      const capyBoost = ap.capy > 0;
-      k.vy = capyBoost ? -657 : -565; // Capybara: sqrt(1.35) * 565 = 1.35x jump height!
-      k.onGround = false; k.coyote = 0;
-      k.sx = 0.82; k.sy = capyBoost ? 1.30 : 1.24;
-      if (capyBoost) {
-        sfx.capySqueak();
-        spawnParticles(k.x + k.w / 2, k.y + k.h, '#e7d3b0', 11, 135);
+      if (ap.toadstool > 0) {
+        state.toadChain = state.toadWindow > 0 ? Math.min(3, state.toadChain + 1) : 1;
+        state.toadWindow = 0;
+        k.vy = [-595, -665, -740][state.toadChain - 1];
+        k.onGround = false; k.coyote = 0; k.sx = 0.74; k.sy = 1.32;
+        sfx.toadBoing(state.toadChain);
+        spawnParticles(k.x + k.w / 2, k.y + k.h, '#fca5a5', 14, 165);
+        addFloatText(k.x + k.w / 2, k.y - 12, state.toadChain >= 2 ? `🍄 SUPER HOP x${state.toadChain}!` : '🍄 BOING!', '#fecaca');
       } else {
-        sfx.jump();
-        spawnParticles(k.x + k.w / 2, k.y + k.h, '#faf4e8', 6, 95);
+        const capyBoost = ap.capy > 0;
+        k.vy = capyBoost ? -657 : (ap.stag > 0 ? -595 : (ap.golem > 0 ? -540 : -565));
+        k.onGround = false; k.coyote = 0;
+        k.sx = 0.82; k.sy = capyBoost ? 1.30 : 1.24;
+        if (capyBoost) {
+          sfx.capySqueak();
+          spawnParticles(k.x + k.w / 2, k.y + k.h, '#e7d3b0', 11, 135);
+        } else if (ap.stag > 0) {
+          sfx.stagLeap();
+          spawnParticles(k.x + k.w / 2, k.y + k.h, '#bae6fd', 10, 135);
+        } else {
+          sfx.jump();
+          spawnParticles(k.x + k.w / 2, k.y + k.h, '#faf4e8', 6, 95);
+        }
       }
+    } else if (ap.stag > 0 && k.airJumps > 0) {
+      k.vy = -535; k.airJumps--;
+      k.sx = 0.82; k.sy = 1.24;
+      state.tempClouds.push({ x: Math.round(k.x + k.w / 2 - 48), y: Math.round(k.y + k.h + 2), w: 96, h: 18, life: 4.5, maxLife: 4.5, type: 'tempCloud' });
+      sfx.stagLeap();
+      spawnParticles(k.x + k.w / 2, k.y + k.h, '#7dd3fc', 16, 150);
+      addFloatText(k.x + k.w / 2, k.y - 10, '🦌 SKY STEP!', '#bae6fd');
     } else if ((ap.feather > 0 || ap.starlight > 0) && k.airJumps > 0) {
       const isStar = ap.starlight > 0 && ap.feather <= 0;
       k.vy = isStar ? -480 : -545; k.airJumps--;
@@ -2864,6 +3128,33 @@
     if (apU.capy > 0) {
       apU.capy = Math.max(0, apU.capy - dt); powerTicked = true;
       if (apU.capy === 0) { bgm.sync(); updatePowerBar(); }
+    }
+    if (apU.golem > 0) {
+      apU.golem = Math.max(0, apU.golem - dt); powerTicked = true;
+      if (apU.golem === 0) { bgm.sync(); updatePowerBar(); }
+    }
+    if (apU.toadstool > 0) {
+      apU.toadstool = Math.max(0, apU.toadstool - dt); powerTicked = true;
+      if (apU.toadstool === 0) { state.toadChain = 0; state.toadWindow = 0; bgm.sync(); updatePowerBar(); }
+    }
+    if (apU.stag > 0) {
+      apU.stag = Math.max(0, apU.stag - dt); powerTicked = true;
+      if (apU.stag === 0) { bgm.sync(); updatePowerBar(); }
+    }
+    if (apU.owl > 0) {
+      apU.owl = Math.max(0, apU.owl - dt); powerTicked = true;
+      if (apU.owl === 0) { state.scoutOwl = null; updatePowerBar(); }
+    }
+    if (state.stompCd > 0) state.stompCd = Math.max(0, state.stompCd - dt);
+    if (state.toadWindow > 0) state.toadWindow = Math.max(0, state.toadWindow - dt);
+    if (state.gateBounceCd > 0) state.gateBounceCd = Math.max(0, state.gateBounceCd - dt);
+    if (state.tempClouds.length > 0) {
+      state.tempClouds.forEach(tc => { tc.life -= dt; });
+      state.tempClouds = state.tempClouds.filter(tc => tc.life > 0);
+    }
+    if (state.stompWaves.length > 0) {
+      state.stompWaves.forEach(sw => { sw.r += 340 * dt; sw.life -= dt; });
+      state.stompWaves = state.stompWaves.filter(sw => sw.life > 0);
     }
     if (apU.pet > 0) {
       apU.pet = Math.max(0, apU.pet - dt); powerTicked = true;
@@ -2959,8 +3250,8 @@
     } else {
       const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const isEmberFly = apU.ember > 0 && !k.onMount && !k.onBoat && !k.onZip;
-      const maxSpd = isEmberFly ? 330 : (apU.capy > 0 ? Math.round(275 * 1.45) : 275);
-      const accel  = isEmberFly ? 2100 : (apU.capy > 0 ? Math.round(1750 * 1.45) : 1750);
+      const maxSpd = isEmberFly ? 330 : (apU.capy > 0 ? Math.round(275 * 1.45) : (apU.stag > 0 ? Math.round(275 * 1.25) : (apU.toadstool > 0 ? 305 : (apU.golem > 0 ? 250 : 275))));
+      const accel  = isEmberFly ? 2100 : (apU.capy > 0 ? Math.round(1750 * 1.45) : (apU.stag > 0 ? 2150 : (apU.toadstool > 0 ? 1950 : (apU.golem > 0 ? 1600 : 1750))));
       if (move !== 0) {
         k.facing = move;
         k.vx += move * accel * dt;
@@ -3063,7 +3354,8 @@
       }
     }
 
-    // Platform Landings (including Moving Platforms!)
+    // Platform Landings (including Moving Platforms & Cloud Stag tempClouds!)
+    const prevVyLand = k.vy;
     for (const p of getActivePlatforms()) {
       if (k.vy >= 0 && k.x + k.w - 8 > p.x && k.x + 8 < p.x + p.w && prevBottom <= p.y + 18 && k.y + k.h >= p.y) {
         k.y = p.y - k.h;
@@ -3077,15 +3369,52 @@
           spawnParticles(k.x + k.w / 2, p.y, starMul > 1 ? '#e9d5ff' : (p.type === 'dough' ? '#fef08a' : '#fde047'), starMul > 1 ? 20 : 14, 195);
           addFloatText(k.x + k.w / 2, p.y - 14, starMul > 1 ? `✨ STARLIGHT DOUGH BOUNCE!` : (p.type === 'dough' ? `DOUGH BOUNCE x${state.combo}! 🥐` : (state.combo >= 2 ? `BOING x${state.combo}! ✨` : 'BOING! ✨')), starMul > 1 ? '#f3e8ff' : '#fef08a');
         } else {
-          k.vy = 0; k.onGround = true; k.coyote = 0.12; k.airJumps = 1; state.combo = 0;
+          k.vy = 0; k.onGround = true; k.coyote = 0.12;
+          k.airJumps = apU.stag > 0 ? 3 : 1;
+          state.combo = 0;
           if (apU.emberGlide > 0) { apU.emberGlide = 0; updatePowerBar(); }
-          if (p.type === 'crumbleRef' && p.cc && !p.cc.triggered) { p.cc.triggered = true; p.cc.timer = 0.42; }
+          if (apU.golem <= 0 && p.type === 'crumbleRef' && p.cc && !p.cc.triggered) { p.cc.triggered = true; p.cc.timer = 0.42; }
           if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - p.prevX); k.y += (p.y - p.prevY); }
           if (p.type === 'conveyor') { k.x += p.dir * p.speed * dt; }
           if (!wasGround) {
             k.sx = 1.2; k.sy = 0.84;
             if (p.type === 'ground' && state.sproutedFlowers.length < 36) {
               state.sproutedFlowers.push({ x: k.x + k.w / 2 + (Math.random() - 0.5) * 18, y: p.y, s: 0.2 });
+            }
+            if (apU.golem > 0 && prevVyLand > 220) {
+              const gx = k.x + k.w / 2, gy = p.y;
+              state.stompWaves.push({ x: gx, y: gy, r: 12, life: 0.45, maxLife: 0.45 });
+              sfx.golemStomp();
+              for (const sw of state.prismSwitches) {
+                if (sw.cd <= 0 && Math.hypot(gx - sw.x, gy - sw.y) < 155) {
+                  sw.cd = 0.6; state.phaseBlue = !state.phaseBlue;
+                  addFloatText(sw.x, sw.y - 20, state.phaseBlue ? '💎 TRUE!' : '🔶 FALSE!', '#7dd3fc');
+                }
+              }
+              if (state.stompCd <= 0) {
+                state.stompCd = 1.6; state.coins += 2; studentSave.totalCoins += 2;
+                addScore(50, gx, gy - 26, '🪨 STOMP! +2 🪙');
+                spawnParticles(gx, gy, '#34d399', 18, 175);
+                updateHud();
+              }
+            }
+            if (apU.toadstool > 0) {
+              state.toadWindow = 0.48;
+              const tx = k.x + k.w / 2, ty = p.y;
+              for (const pf of state.puffs) {
+                if (!pf.healed && Math.hypot(tx - (pf.x + 26), ty - (pf.y + 20)) < 115) {
+                  pf.healed = true; pf.transformT = 0.01; pf.birdY = pf.y; state.puffsHealed++;
+                  addScore(100, pf.x + 26, pf.y - 16, '🍄 CHEERED! +100');
+                  spawnParticles(pf.x + 26, pf.y + 20, '#fca5a5', 16, 170);
+                }
+              }
+              if (keys.jump) {
+                state.toadChain = Math.min(3, state.toadChain + 1);
+                k.vy = [-595, -665, -740][state.toadChain - 1];
+                k.onGround = false; k.sx = 0.74; k.sy = 1.32;
+                sfx.toadBoing(state.toadChain);
+                spawnParticles(tx, ty, '#fca5a5', 12, 160);
+              }
             }
           }
         }
@@ -3321,8 +3650,10 @@
         if (apU.starlight > 0 && Math.random() < 0.08) spawnParticles(c.x, c.y, '#fde047', 1, 35);
       }
       if (dist < 32) {
-        c.got = true; state.coins++; studentSave.totalCoins++; addScore(25); sfx.coin(); updateHud();
-        spawnParticles(c.x, c.y, '#f7c852', 6, 100);
+        c.got = true; state.coins++; studentSave.totalCoins++;
+        addScore(apU.owl > 0 ? 50 : 25);
+        sfx.coin(); updateHud();
+        spawnParticles(c.x, c.y, apU.owl > 0 ? '#e879f9' : '#f7c852', 6, 100);
       }
     }
     for (const s of state.starsList) {
@@ -3350,7 +3681,7 @@
         const dx = Math.abs((k.x + k.w/2) - (p.x + 26));
         const dy = (k.y + k.h) - (p.y + 18);
         if (dx < 36 && Math.abs((k.y + k.h/2) - (p.y + 26)) < 34) {
-          if (k.vy > 0 && dy < 24) {
+          if ((k.vy > 0 && dy < 24) || apU.golem > 0) {
             p.healed = true; p.transformT = 0.01; p.birdY = p.y; state.puffsHealed++;
             state.combo++;
             const bonus = state.combo >= 2 ? state.combo : 1;
@@ -3440,6 +3771,8 @@
         scan(state.starsList);
         if (state.mission && state.mission.active && !state.mission.done) scan(state.mission.items);
         if (state.bonusRush && state.bonusRush.active) scan(state.bonusRush.coins);
+        scan(state.rainbowCoins);
+        if (state.petEvent && state.petEvent.active && state.petEvent.type === 'parade') scan(state.petEvent.items);
         scan(state.coinsList);
         if (best) {
           pet.mode = 'fetch'; pet.target = best;
@@ -3464,6 +3797,119 @@
           pet.facing = (tx - pet.x) >= 0 ? 1 : -1;
           pet.x += (tx - pet.x) * Math.min(1, dt * 7);
           pet.y += (ty - pet.y) * Math.min(1, dt * 7);
+        }
+      }
+    }
+
+    // v9.0 Prism Owl Scout AI (reveals hidden bonkBlocks within 260px!) & Secret Rainbow Coins
+    if (apU.owl > 0) {
+      if (!state.scoutOwl) state.scoutOwl = { x: k.x + k.facing * 72, y: k.y - 28, facing: k.facing };
+      const ow = state.scoutOwl;
+      const tx = k.x + k.w / 2 + k.facing * 78;
+      const ty = k.y - 30 + (reducedMotion ? 0 : Math.sin(state.time * 5) * 8);
+      ow.facing = k.facing;
+      ow.x += (tx - ow.x) * Math.min(1, dt * 6);
+      ow.y += (ty - ow.y) * Math.min(1, dt * 6);
+      if (state.tricks && state.tricks.bonkBlocks) {
+        for (const bb of state.tricks.bonkBlocks) {
+          if (!bb.revealed && Math.hypot((bb.x + 21) - ow.x, (bb.y + 21) - ow.y) < 260) {
+            bb.revealed = true;
+            spawnParticles(bb.x + 21, bb.y + 21, '#e879f9', 14, 150);
+            addFloatText(bb.x + 21, bb.y - 12, '🦉 TRAP SPOTTED!', '#f5d0fe');
+          }
+        }
+      }
+    }
+    for (const rc of state.rainbowCoins) {
+      if (rc.got) continue;
+      const dist = Math.hypot((k.x + k.w / 2) - rc.x, (k.y + k.h / 2) - rc.y);
+      const magR = apU.starlight > 0 ? 240 : (apU.magnet > 0 ? 195 : 0);
+      if (magR > 0 && dist < magR && dist > 1) {
+        rc.x += (((k.x + k.w / 2) - rc.x) / dist) * 470 * dt;
+        rc.y += (((k.y + k.h / 2) - rc.y) / dist) * 470 * dt;
+      }
+      if (dist < 34) {
+        rc.got = true; state.coins++; studentSave.totalCoins++;
+        addScore(50, rc.x, rc.y - 14, '🌈 +50!');
+        sfx.coin(); spawnParticles(rc.x, rc.y, '#e879f9', 12, 145); updateHud();
+      }
+    }
+
+    // v9.0 Golden Power Refill Rings (+3s to all active powers!)
+    for (const pr of (state.powerRings || [])) {
+      if (pr.got) continue;
+      if (Math.hypot((k.x + k.w / 2) - pr.x, (k.y + k.h / 2) - pr.y) < 42) {
+        pr.got = true;
+        let refilled = false;
+        for (const pk of SURPRISE_CYCLE) {
+          if ((apU[pk] || 0) > 0) { apU[pk] += 3; refilled = true; }
+        }
+        sfx.ringChime();
+        addScore(50, pr.x, pr.y - 16, refilled ? '⭕ +3s POWER!' : '⭕ +50!');
+        spawnParticles(pr.x, pr.y, '#fde047', 18, 175);
+        updatePowerBar();
+      }
+    }
+
+    // v9.0 World Pet Event Update
+    if (state.petEvent) {
+      const ev = state.petEvent;
+      if (ev.cd > 0) ev.cd = Math.max(0, ev.cd - dt);
+      if (!ev.done && !ev.active && ev.cd <= 0 && Math.abs((k.x + k.w / 2) - ev.archX) < 58 && Math.abs((k.y + k.h / 2) - (ev.archY - 40)) < 110) {
+        startPetEvent(ev);
+      } else if (ev.active && !ev.done) {
+        if (ev.type === 'parade') {
+          ev.timer = Math.max(0, ev.timer - dt);
+          for (const it of ev.items) {
+            if (it.got) continue;
+            const d = Math.hypot((k.x + k.w / 2) - it.x, (k.y + k.h / 2) - it.y);
+            if ((apU.starlight > 0 || apU.magnet > 0) && d < 240 && d > 1) {
+              it.x += (((k.x + k.w / 2) - it.x) / d) * 470 * dt;
+              it.y += (((k.y + k.h / 2) - it.y) / d) * 470 * dt;
+            }
+            if (d < 36) {
+              it.got = true; ev.got++; state.coins++; studentSave.totalCoins++;
+              sfx.coin(); spawnParticles(it.x, it.y, '#fb923c', 10, 140);
+              addScore(40, it.x, it.y - 12, `${ev.icon} ${ev.got}/${ev.total}`);
+              updatePowerBar();
+            }
+          }
+          if (ev.got >= ev.total) completePetEvent(ev);
+          else if (ev.timer <= 0) {
+            ev.active = false; ev.cd = 1.5; ev.items = [];
+            showToast('🐾 Almost! Walk through the Pet Event Arch to try again!', 2400);
+            bgm.sync(); updatePowerBar();
+          }
+        } else if (ev.type === 'rescue') {
+          for (const bp of ev.items) {
+            if (bp.got) { bp.birdY -= 72 * dt; continue; }
+            if (Math.hypot((k.x + k.w / 2) - bp.x, (k.y + k.h / 2) - bp.y) < 46) {
+              bp.got = true; bp.birdY = bp.y; ev.got++;
+              sfx.bounce(ev.got); spawnParticles(bp.x, bp.y, '#7dd3fc', 20, 185);
+              addScore(100, bp.x, bp.y - 16, `🎈 CHEERED ${ev.got}/3!`);
+              updatePowerBar();
+            }
+          }
+          if (ev.got >= ev.total) completePetEvent(ev);
+        } else if (ev.type === 'rings') {
+          for (const rg of ev.items) {
+            if (!rg.got && Math.hypot((k.x + k.w / 2) - rg.x, (k.y + k.h / 2) - rg.y) < 48) {
+              rg.got = true; ev.got++;
+              for (const pk of SURPRISE_CYCLE) { if ((apU[pk] || 0) > 0) apU[pk] += 3; }
+              sfx.ringChime(); spawnParticles(rg.x, rg.y, '#fde047', 22, 195);
+              addScore(80, rg.x, rg.y - 16, `🌟 RING ${ev.got}/5 (+3s!)`);
+              updatePowerBar();
+            }
+          }
+          if (ev.got >= ev.total) completePetEvent(ev);
+        } else if (ev.type === 'race') {
+          ev.racerX = Math.min(ev.finishX, ev.racerX + 195 * dt);
+          if (k.x + k.w / 2 >= ev.finishX - 24) {
+            const beat = k.x + k.w / 2 >= ev.racerX;
+            ev.got = 1;
+            if (beat) addScore(200, k.x + k.w / 2, k.y - 46, '🥇 FIRST PLACE! +200!');
+            completePetEvent(ev, beat ? '🥇 RACE WON! +600!' : '🤝 GREAT RACE! +400!');
+          }
         }
       }
     }
@@ -3601,7 +4047,7 @@
       // 4. Gust-Cycle Headwind Zones
       for (const gz of tr.gusts) {
         const activeGust = Math.sin(state.time * (state.difficulty === 'spicy' ? 2.4 : 1.7) + gz.phase) > 0.35;
-        if (activeGust && k.x + k.w > gz.x && k.x < gz.x + gz.w && k.y + k.h > gz.y && k.y < gz.y + gz.h) {
+        if (apU.golem <= 0 && activeGust && k.x + k.w > gz.x && k.x < gz.x + gz.w && k.y + k.h > gz.y && k.y < gz.y + gz.h) {
           k.x = Math.max(0, k.x - (state.difficulty === 'spicy' ? 120 : 80) * dt);
         }
       }
@@ -3765,7 +4211,17 @@
     const activeFlY = fp ? fp.y : fl.y;
     const distFlX = Math.abs((k.x + k.w / 2) - (activeFlX + 12));
     const distFlY = Math.abs((k.y + k.h / 2) - (activeFlY + 42));
-    if (fp && fp.runsLeft > 0 && fp.cooldown <= 0 && fp.hopT >= 1 && distFlX < 88 && distFlY < 92) {
+    const missingGate = getMissingGateTasks();
+    if (missingGate.length > 0 && distFlX < 70 && distFlY < 86) {
+      if (state.gateBounceCd <= 0) {
+        state.gateBounceCd = 1.0;
+        k.vx = -250; k.vy = -260;
+        sfx.wobble();
+        spawnParticles(activeFlX + 12, activeFlY + 42, '#c084fc', 18, 170);
+        addFloatText(activeFlX + 12, activeFlY - 22, '🔒 FINISH TASKS FIRST!', '#f3e8ff');
+        showToast(`🔒 Goal Flag Sealed! Finish: ${missingGate.join(' + ')}`, 2800);
+      }
+    } else if (fp && fp.runsLeft > 0 && fp.cooldown <= 0 && fp.hopT >= 1 && distFlX < 88 && distFlY < 92) {
       fp.runsLeft--;
       fp.dodgesDone++;
       fp.fromX = fp.x; fp.fromY = fp.y;
@@ -3954,6 +4410,23 @@
       ctx.rotate(gallop);
       ctx.shadowColor = 'rgba(132, 204, 22, 0.45)'; ctx.shadowBlur = 8;
       ctx.drawImage(power86Img, cr.sx, cr.sy, cr.sw, cr.sh, -dw / 2, -dh + 8, dw, dh);
+      ctx.restore();
+      return;
+    }
+    const extraMount = alpha === 1 && !k.onMount && !k.onBoat && !k.onZip && power90Img.complete && power90Img.naturalWidth > 0
+      ? (apD.golem > 0 ? 'golem' : (apD.toadstool > 0 ? 'toadstool' : (apD.stag > 0 ? 'stag' : null))) : null;
+    if (extraMount) {
+      const mr = POWER90_RECTS[extraMount];
+      const dh = extraMount === 'toadstool' ? 88 : 92;
+      const dw = Math.round(dh * (mr.sw / mr.sh));
+      const moving = !reducedMotion && k.onGround && Math.abs(k.vx) > 25;
+      const tilt = extraMount === 'stag' && !k.onGround ? -0.10 : (moving ? Math.sin(state.time * (extraMount === 'golem' ? 10 : 16)) * 0.04 : 0);
+      const bobY = moving ? -Math.abs(Math.sin(state.time * (extraMount === 'golem' ? 10 : 16))) * (extraMount === 'golem' ? 2.5 : 4) : 0;
+      ctx.translate(x + k.w / 2, y + k.h + bobY);
+      ctx.scale(facing * sx, sy);
+      ctx.rotate(tilt);
+      ctx.shadowColor = (SURPRISE_META[extraMount]?.col || '#38bdf8') + '88'; ctx.shadowBlur = 10;
+      ctx.drawImage(power90Img, mr.sx, mr.sy, mr.sw, mr.sh, -dw / 2, -dh + 8, dw, dh);
       ctx.restore();
       return;
     }
@@ -4200,6 +4673,16 @@
     // Platforms (100% Real Sprite Tiles!)
     for (const p of getActivePlatforms()) {
       if (p.type === 'bopRef') continue;
+      if (p.type === 'tempCloud') {
+        const fade = p.life < 1 ? (0.45 + 0.45 * Math.abs(Math.sin(state.time * 16))) : 0.92;
+        ctx.save(); ctx.globalAlpha = fade;
+        const cg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        cg.addColorStop(0, '#f0f9ff'); cg.addColorStop(1, '#7dd3fc');
+        ctx.fillStyle = cg; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 10); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
       if (p.type === 'awning') {
         drawPropCell(2, 3, p.x - 4, p.y - 10, p.w + 8, 48);
         ctx.fillStyle = 'rgba(15,25,51,0.84)';
@@ -4498,6 +4981,112 @@
       ctx.fillText('✨ RUNE SHRINE', sh.x + 24, sh.y - 29 + pulse);
     }
 
+    // v9.0 Golden Power Refill Rings (+3s!)
+    for (const pr of (state.powerRings || [])) {
+      if (pr.got) continue;
+      const bob = reducedMotion ? 0 : Math.sin(state.time * 4.5 + pr.x * 0.02) * 5;
+      ctx.save(); ctx.translate(pr.x, pr.y + bob);
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 5;
+      ctx.shadowColor = 'rgba(253, 224, 71, 0.72)'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fffbeb'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(15,25,51,0.88)';
+      ctx.beginPath(); ctx.roundRect(-24, -40, 48, 15, 7); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('+3s ⭕', 0, -29.5);
+      ctx.restore();
+    }
+
+    // v9.0 World Pet Event Arch & Active Minigame Objects
+    if (state.petEvent) {
+      const ev = state.petEvent;
+      ctx.save();
+      const archCol = ev.done ? '#4ade80' : (ev.active ? '#fde047' : '#fb923c');
+      ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(ev.archX, ev.archY, 46, Math.PI, 0); ctx.stroke();
+      ctx.strokeStyle = archCol; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(ev.archX, ev.archY, 46, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = 'rgba(15, 25, 51, 0.9)'; ctx.strokeStyle = archCol; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(ev.archX - 58, ev.archY - 76, 116, 22, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#faf4e8'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(ev.done ? `✅ ${ev.petName} DONE` : (ev.active ? `${ev.icon} ${ev.got}/${ev.total}` : `🐾 PET EVENT`), ev.archX, ev.archY - 62);
+      ctx.restore();
+      if (ev.active && ev.type === 'parade') {
+        for (const it of ev.items) {
+          if (it.got) continue;
+          const bob = reducedMotion ? 0 : Math.sin(state.time * 7 + it.x * 0.04) * 5;
+          ctx.save(); ctx.translate(it.x, it.y + bob);
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.42)'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fb923c'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fffbeb'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('★', 0, 1);
+          ctx.restore();
+        }
+      } else if (ev.active && ev.type === 'rescue') {
+        for (const bp of ev.items) {
+          const yNow = bp.got ? bp.birdY : (bp.y + (reducedMotion ? 0 : Math.sin(state.time * 4 + bp.x) * 8));
+          ctx.save(); ctx.translate(bp.x, yNow);
+          if (bp.got) {
+            ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🐦', 0, 0);
+          } else {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.34)'; ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('🎈', 0, 0);
+          }
+          ctx.restore();
+        }
+      } else if (ev.active && ev.type === 'rings') {
+        for (const rg of ev.items) {
+          if (rg.got) continue;
+          ctx.save(); ctx.translate(rg.x, rg.y);
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 6;
+          ctx.shadowColor = 'rgba(250, 204, 21, 0.8)'; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      } else if (ev.active && ev.type === 'race') {
+        // Friendly Pet Racer & Picnic Finish Banner
+        ctx.save();
+        ctx.fillStyle = '#4ade80'; ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 3;
+        ctx.fillRect(ev.finishX - 4, 345, 8, 100);
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.92)'; ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(ev.finishX - 44, 322, 88, 22, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ecfdf5'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🏁 PICNIC', ev.finishX, 336.5);
+        const sp = getPowerSprite(ev.petKind);
+        if (sp && sp.img.complete && sp.img.naturalWidth > 0) {
+          const r = sp.rect, h = 68, dw = Math.round(h * (r.sw / r.sh));
+          const hop = reducedMotion ? 0 : Math.abs(Math.sin(state.time * 12)) * 8;
+          ctx.drawImage(sp.img, r.sx, r.sy, r.sw, r.sh, ev.racerX - dw / 2, 445 - h - hop, dw, h);
+        }
+        ctx.restore();
+      }
+    }
+
+    // v9.0 Secret Rainbow Coins (Prism Owl Scout) & Golem Stomp Waves
+    for (const rc of state.rainbowCoins) {
+      if (rc.got) continue;
+      const bob = reducedMotion ? 0 : Math.sin(state.time * 6 + rc.x * 0.04) * 5;
+      ctx.save(); ctx.translate(rc.x, rc.y + bob);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.42)'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f5d0fe'; ctx.strokeStyle = '#c026d3'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#701a75'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🌈', 0, 1);
+      ctx.restore();
+    }
+    for (const sw of state.stompWaves) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     // PyStudio Golden Victory Banner (v8.5: 3-Dodge Random Runaway Prank!)
     const fl = w.flag;
     const fpDraw = state.flagPrank;
@@ -4522,7 +5111,13 @@
     }
     if (propFlagGoal.complete && propFlagGoal.naturalWidth > 0) {
       ctx.save();
-      const glowCol = (fpDraw && fpDraw.runsLeft > 0) ? 'rgba(244,114,182,0.28)' : 'rgba(253,224,71,0.34)';
+      const _missFlag = getMissingGateTasks();
+      if (_missFlag.length > 0) {
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'; ctx.lineWidth = 3.5; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(drawFlX + 12, drawFlY + 34, 48 + (reducedMotion ? 0 : Math.sin(state.time * 4) * 3), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      const glowCol = _missFlag.length > 0 ? 'rgba(192,132,252,0.32)' : ((fpDraw && fpDraw.runsLeft > 0) ? 'rgba(244,114,182,0.28)' : 'rgba(253,224,71,0.34)');
       ctx.fillStyle = glowCol;
       ctx.beginPath(); ctx.arc(drawFlX + 12, drawFlY + 34, 38 + (reducedMotion ? 0 : Math.sin(state.time * 5) * 5), 0, Math.PI * 2); ctx.fill();
       const tilt = (!reducedMotion && fpDraw)
@@ -4536,9 +5131,9 @@
       const _pillVw = canvas.clientWidth || 390;
       if (fpDraw && drawFlX + 70 >= state.camX && drawFlX - 70 <= state.camX + _pillVw) {
         ctx.save();
-        const badgeText = fpDraw.tauntT > 0
-          ? fpDraw.taunt
-          : (fpDraw.runsLeft > 0 ? `😜 TRICKY FLAG (${fpDraw.dodgesDone}/3)` : '🏁 CATCH ME!');
+        const badgeText = _missFlag.length > 0
+          ? `🔒 ${_missFlag.join(' • ')}`
+          : (fpDraw.tauntT > 0 ? fpDraw.taunt : (fpDraw.runsLeft > 0 ? `😜 TRICKY FLAG (${fpDraw.dodgesDone}/3)` : '🏁 CATCH ME!'));
         ctx.font = '800 11px "Fredoka", sans-serif';
         const bw = ctx.measureText(badgeText).width + 16;
         const _vw = canvas.clientWidth || 390;
@@ -4729,13 +5324,13 @@
       ctx.fillStyle = col + '44'; ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(state.time * 6) * 2.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f1933'; ctx.strokeStyle = col; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      const pr = POWER86_RECTS[pu.kind];
-      if (pr && power86Img.complete && power86Img.naturalWidth > 0) {
-        const sSize = 36;
+      const ps = getPowerSprite(pu.kind);
+      if (ps && ps.img.complete && ps.img.naturalWidth > 0) {
+        const pr = ps.rect, sSize = 36;
         const asp = pr.sw / pr.sh;
         const dw = asp >= 1 ? sSize : Math.round(sSize * asp);
         const dh = asp >= 1 ? Math.round(sSize / asp) : sSize;
-        ctx.drawImage(power86Img, pr.sx, pr.sy, pr.sw, pr.sh, -dw / 2, -dh / 2, dw, dh);
+        ctx.drawImage(ps.img, pr.sx, pr.sy, pr.sw, pr.sh, -dw / 2, -dh / 2, dw, dh);
       } else {
         ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(emo, 0, 1);
@@ -4890,6 +5485,22 @@
       }
       ctx.restore();
     }
+    // v9.0 Prism Owl Scout Helper
+    if (state.activePower.owl > 0 && state.scoutOwl) {
+      const ow = state.scoutOwl;
+      ctx.save();
+      const og = ctx.createRadialGradient(ow.x, ow.y, 4, ow.x, ow.y, 32);
+      og.addColorStop(0, 'rgba(232, 121, 249, 0.52)'); og.addColorStop(1, 'rgba(232, 121, 249, 0)');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ow.x, ow.y, 32, 0, Math.PI * 2); ctx.fill();
+      if (power90Img.complete && power90Img.naturalWidth > 0) {
+        const r = POWER90_RECTS.owl;
+        const oh = 46, owd = Math.round(oh * (r.sw / r.sh));
+        ctx.translate(ow.x, ow.y);
+        ctx.scale(ow.facing, 1);
+        ctx.drawImage(power90Img, r.sx, r.sy, r.sw, r.sh, -owd / 2, -oh / 2, owd, oh);
+      }
+      ctx.restore();
+    }
     // Kai Active Power-Up Auras (including v8.6 Starlight Feather-Magnet Wildcard!)
     if (state.activePower.shield || state.activePower.magnet > 0 || state.activePower.feather > 0 || state.activePower.starlight > 0 || state.activePower.emberGlide > 0) {
       const cx = state.kai.x + state.kai.w / 2, cy = state.kai.y + state.kai.h / 2;
@@ -4960,12 +5571,12 @@
       ctx.shadowBlur = rl.done ? 22 : 12;
       ctx.beginPath(); ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 18); ctx.fill(); ctx.stroke();
       ctx.shadowBlur = 0;
-      const rr = POWER86_RECTS[rk];
-      if (rr && power86Img.complete && power86Img.naturalWidth > 0) {
-        const sSz = 52, asp = rr.sw / rr.sh;
+      const rps = getPowerSprite(rk);
+      if (rps && rps.img.complete && rps.img.naturalWidth > 0) {
+        const rr = rps.rect, sSz = 52, asp = rr.sw / rr.sh;
         const dw = asp >= 1 ? sSz : Math.round(sSz * asp);
         const dh = asp >= 1 ? Math.round(sSz / asp) : sSz;
-        ctx.drawImage(power86Img, rr.sx, rr.sy, rr.sw, rr.sh, -cardW / 2 + 16 + (52 - dw) / 2, -dh / 2, dw, dh);
+        ctx.drawImage(rps.img, rr.sx, rr.sy, rr.sw, rr.sh, -cardW / 2 + 16 + (52 - dw) / 2, -dh / 2, dw, dh);
       }
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fde047'; ctx.font = '900 10px sans-serif';
@@ -4973,7 +5584,7 @@
       ctx.fillStyle = '#faf4e8'; ctx.font = '900 15px sans-serif';
       ctx.fillText(meta.name, -cardW / 2 + 78, 12);
       ctx.fillStyle = meta.col; ctx.font = '800 10.5px sans-serif';
-      ctx.fillText(`${meta.dur}s POWER-UP!`, -cardW / 2 + 78, 27);
+      ctx.fillText(`${getPowerDuration(rk)}s POWER-UP!${worldIdx === 0 ? ' (W1!)' : ''}`, -cardW / 2 + 78, 27);
       ctx.restore();
     }
 
@@ -5021,6 +5632,9 @@
     getBgm: () => bgm,
     grantPowerUp: (kind) => { if (!state) return; grantPowerUp(kind, state.kai.x + state.kai.w / 2, state.kai.y - 10); render(); },
     startRoulette: () => { if (!state) return; startPowerRoulette(state.kai.x + state.kai.w / 2, state.kai.y - 14); render(); },
+    getPowerDuration: (k) => getPowerDuration(k),
+    getMissingGateTasks: () => getMissingGateTasks(),
+    triggerPetEvent: () => { if (state && state.petEvent) { startPetEvent(state.petEvent); render(); } },
     setKeys: (obj) => { Object.assign(keys, obj); },
     loadWorld: (i) => { started = true; modalOpen = false; bgm.sync(); document.getElementById('start-modal').classList.remove('open'); initWorld(i); },
     step: (n = 60, dt = 0.016) => { for (let i = 0; i < n; i++) update(dt); render(); }

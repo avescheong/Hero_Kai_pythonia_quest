@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Hero Kai: Pythonia Quest v8.6 split-asset Antigravity bundle."""
+"""Verify Hero Kai: Pythonia Quest v9.0 split-asset Antigravity bundle."""
 import pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -17,7 +17,7 @@ assert "playNoise(" not in txt, "Found forbidden playNoise() call (use playNoise
 refs = sorted(set(re.findall(r"assets/img_\d+\.webp", txt)))
 missing = [r for r in refs if not (ROOT / r).exists()]
 print(f"Referenced WebP assets: {len(refs)} | Missing: {len(missing)}")
-assert len(refs) == 54, f"Expected 54 referenced WebP assets, got {len(refs)}"
+assert len(refs) == 55, f"Expected 55 referenced WebP assets, got {len(refs)}"
 assert not missing, f"Missing assets: {missing}"
 
 mp3 = ROOT / "assets" / "audio" / "Jump_to_the_Cloud_Kingdom.mp3"
@@ -26,7 +26,7 @@ mp3_kb = mp3.stat().st_size / 1024
 print(f"Soundtrack MP3: {mp3_kb:.1f} KB")
 assert mp3_kb > 100, f"Soundtrack MP3 unexpectedly small ({mp3_kb:.1f} KB)"
 
-for cfg in ["netlify.toml", "_redirects", ".gitignore", "ANTIGRAVITY_HANDOVER.md", "CHANGELOG.md"]:
+for cfg in ["netlify.toml", "_redirects", ".gitignore", ".nojekyll", "README.md", "ANTIGRAVITY_HANDOVER.md", "CHANGELOG.md"]:
     assert (ROOT / cfg).exists(), f"Missing {cfg}"
 
-print("PASS: Antigravity v8.6 split-asset bundle verified.")
+print("PASS: Antigravity v9.0 split-asset bundle verified.")

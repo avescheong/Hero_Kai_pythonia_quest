@@ -1,33 +1,25 @@
 # Changelog — Hero Kai: Pythonia Quest
 
+## v9.0 (2026-12-24) — 3-Act Explorer Worlds, 8 Non-Repeating Powers & World Pet Events
+- **Bigger 3-Act Worlds (`~5,500px`)**: Added an Act 2.5 **Power Playground & Pet Event Meadow** (`+1,350px`) between Act 2 and the Rune Shrine across all 11 worlds, complete with a **Guaranteed Power Pedestal**, **High Secret Sky-Vault Treasure Chest**, and **3 Golden Power Refill Rings (`+3s`)** so players can actually savor their powers! Updated Par times (`Gold 85s` / `Silver 125s`).
+- **8 Non-Repeating Special Powers (`assets/img_53.webp` + `assets/img_54.webp`)**:
+  - Kept the 4 v8.6 favorites (**Ember Flight**, **Turbo Capybara**, **Zippy Collector Pet**, **Starlight Feather-Magnet**) and added 4 new canonical powers from the Hero Kai studio vault:
+    - **🪨 Moss Golem Stomp**: Immune to wind gusts & crumble clouds, cheers Static Puffs on contact, and heavy landings trigger emerald stomp waves that shake out `+2` coins & flip nearby Prism Switches.
+    - **🍄 Bouncy Toadstool**: Chain-jumping launches higher (`x1 → x2 → x3`) and every landing cheers nearby Static Puffs within `115px`.
+    - **🦌 Cloud Stag Leaper**: `1.25×` speed + **3× mid-air Cloud Steps** spawning solid glowing temporary sky platforms (`4.5s`).
+    - **🦉 Prism Owl Scout**: Reveals hidden Bonk-Blocks (`260px`), spawns **6 Secret Rainbow Coins**, and doubles regular coin score (`2×`).
+  - **Zero-Repeat Shuffle Deck (`drawNextPower()`)**: Surprise Roulette blocks cycle through all 8 powers cleanly without back-to-back repeats.
+  - **Beginner World Duration Bonus**: **World 1** grants `1.6×` longer pet/mount durations (`16s–24s`); **Worlds 2–11** use crisp standard durations (`10s–15s`).
+- **11 World Pet Events (`WORLD_PET_EVENTS[0..10]`)**: One special Pet Event per world rotating across 4 joyful non-violent archetypes (**Coin-Fetch Parade**, **Bubble Puff Rescue**, **Friendly Pet Sprint**, **Sky Star-Ring Flight**), awarding `+400` score & `+6s` power refill, persisted in `KAI2-` save codes (`pe`).
+- **Mode-Gated Goal Flag**:
+  - **Story Mode** (1st/beginner mode): Free-play! Kids can skip straight to the Goal Flag anytime.
+  - **Trickster & Spicy Modes** (intermediate/expert): Goal Flag is sealed with a glowing checklist (`📜 Quest • 🐾 Pet Event • ✨ Shrine`) until all 3 tasks are completed in the run!
+- **Auto-Active World Quests**: Every world's 1 Kindness Quest auto-activates on world start, with its 3 relics spread across Acts 1, 2, and 2.5.
+
 ## v8.6 (2026-12-24) — Cloud Kingdom Soundtrack, 16-Bit Special Props & 4 Surprise Power-Ups
-- **Studio Soundtrack (`assets/audio/Jump_to_the_Cloud_Kingdom.mp3`)**: Wired the full looping MP3 soundtrack with dynamic tempo lift (`1.0x` adventure / `1.08x` Dragon, Boat, Ember & Capybara rides / `1.12x` Runaway Flag Chase), modal ducking (`0.14` volume while Shrine/Map/Save/Mission modals are open), `#btn-bgm` toggle, `visibilitychange` auto-pause, and offline Web Audio chiptune fallback.
-- **16-Bit Special Platforms & World Props (`assets/img_51.webp`, `assets/img_52.webp`)**:
-  - **Mechanical Conveyor Belts**: Steampunk brass-gear 16-bit sprite flipped horizontally to match push direction (`p.dir`) with animated golden tread glints.
-  - **Aerial Zipline Pulleys**: Brass & Wood pulley trolley riding a braided golden cable on W3, W7, and W10.
-  - **Crystal Phase Platforms**: Active & translucent ghost True/False phase blocks with matching cyan/amber glow.
-  - **Floating Crystal Prism Switches**: Glowing bobbing crystal prism switch rings with T/F core badge.
-  - **Runic Pressure Plates**: Carved stone pressure plates that depress (`+4px`) and glow emerald when stepped on.
-  - **Swinging Golden Harmony Bells**: Top-pivoting golden harmony bells with radiant swing glow.
-  - **2-Frame Bouncing Bakery Dough**: Upgraded `dough` platforms to draw the dedicated 2-frame `doughImg` sprite with `sfx.doughBoing()`.
-- **4 Surprise Power-Ups + Surprise Roulette (`assets/img_53.webp` / `v86_powerups_2x2.webp`)**:
-  - **Ember the Dragon Flight (10s)**: Hold `▲` / `JUMP` (`W` / `Up` / `Space`) to climb, steer freely `◀` / `▶`, warm ember sparkles, safe `1.5s` Feather-Glide landing when the timer ends.
-  - **Turbo Capybara Mount (12s)**: `1.45×` run speed + `1.35×` jump height, cheerful squeak SFX, and warm dust puffs.
-  - **Zippy Collector Pet (15s)**: Floating golden Cloud-Otter helper orbiting Kai and darting out automatically within `240px` to scoop coins, orbs, stars, rush coins, and mission relics back to Kai.
-  - **Wildcard: Starlight Feather-Magnet (10s)**: Soft low-gravity moon-hops, `240px` golden sparkle magnet aura, and extra-springy bounces off dough cushions and purple springs (converting cheeky back-springs into friendly upward super-boings).
-  - **★ Surprise Roulette Bop-Blocks**: Added early Act 1 & Act 2 roulette blocks in all 11 worlds with spinning top-center 16-bit card, tick/win SFX, anti-repeat bag, and 2 floating 16-bit Surprise Power-Up orbs per world.
+- Wired `assets/audio/Jump_to_the_Cloud_Kingdom.mp3` with dynamic tempo lift & modal ducking.
+- Upgraded Conveyor Belts, Aerial Zipline Pulleys, Crystal Phase Platforms, Prism Switches, Runic Pressure Plates, Golden Harmony Bells & Bouncing Dough.
+- Added 4 Surprise Power-Ups + ★ Surprise Roulette (`assets/img_53.webp`).
 
 ## v8.5 (2026-12-24) — Dragon Boat River Rides & Antigravity Split-Asset Release
-- Added Golden Dragon Boat water-rides (`v85_dragon_boat.webp`) on W2 & W7 and extracted 51 WebP sprites into `/assets/img_00.webp` .. `/assets/img_50.webp`.
-
-## v8.4 (2026-12-24) — Dedicated Bouncing Dough Asset & 3-Mode Chiptune Music Engine
-- Replaced generic red springs with 2-frame Bouncing Bakery Dough Cushions (`v84_dough_bounce_2x1.webp`) and added 11 world stingers.
-
-## v8.3 (2026-12-24) — 11 Unique Finish Arenas, Cloud-Dragon Kite, Ziplines & 5-Button Mobile UP
-- Added 11 bespoke finish arenas, Golden Cloud-Dragon Kite sky rides (W4, W8, W11), aerial ziplines (W3, W7, W10), vertical camera tracking, and 5th mobile touch button (`▲ UP`).
-
-## v8.2 (2026-12-24) — 11 Distinct Platform Layouts & 3-Dodge Random Runaway Goal Flag
-- Replaced shared Act 2 layout with 11 distinct per-world architectures and 3-dodge random runaway Goal Flag.
-
-## v8.1 (2026-12-24) — 16-Bit Sprite Upgrade & Cinema Visual Polish Gate
-- Chroma-cleaned 3 2x2 sprite sheets (sky platforms, climbables, trickster props) into transparent WebP atlases.
+- Added Golden Dragon Boat water-rides (W2 & W7) and extracted 51 WebP sprites into `/assets/`.
