@@ -1148,7 +1148,7 @@
     null,
     { r: 0, c: 0, size: 44, dx:  0, dy: -82 }, // 1: Barnaby's Baker Cap
     { r: 0, c: 1, size: 52, dx: -1, dy: -87 }, // 2: Wizard Star Hat
-    { r: 1, c: 0, size: 44, dx:  0, dy: -76 }, // 3: Mantis Leaf Crown
+    { r: 1, c: 0, size: 46, dx:  0, dy: -84, backSplit: 0.695 }, // 3: Mantis Leaf Crown (3D wrap-around circlet)
     { r: 1, c: 1, size: 40, dx:  0, dy: -79 }  // 4: Pythonia Rune Crown
   ];
   let studentSave = {
@@ -4793,6 +4793,21 @@
     ctx.scale(facing * sx * (1 - microBob), sy * (1 + microBob));
     ctx.rotate(tiltDraw);
     const drawSize = 74;
+    const hatIdx = studentSave.hatIdx;
+    const hSpec = HAT_SPECS[hatIdx];
+    const canDrawHat = !!(hSpec && alpha === 1 && hatsImg.complete && hatsImg.naturalWidth > 0);
+    const runBob = (!reducedMotion && k.onGround && spd > 25) ? Math.sin(k.animT * Math.PI * 0.5) * 1.6 : 0;
+    const airLift = !k.onGround ? Math.max(-2.5, Math.min(2.5, k.vy * -0.004)) : 0;
+    const hcw = canDrawHat ? hatsImg.naturalWidth / 2 : 0;
+    const hch = canDrawHat ? hatsImg.naturalHeight / 2 : 0;
+    const hx = canDrawHat ? (hSpec.dx - hSpec.size / 2) : 0;
+    const hy = canDrawHat ? (hSpec.dy + runBob + airLift) : 0;
+    const splitFrac = (canDrawHat && hSpec.backSplit) ? hSpec.backSplit : 0;
+    if (canDrawHat && splitFrac > 0) {
+      const srcSplit = Math.round(hch * splitFrac);
+      const dstSplit = hSpec.size * splitFrac;
+      ctx.drawImage(hatsImg, hSpec.c * hcw, hSpec.r * hch, hcw, srcSplit, hx, hy, hSpec.size, dstSplit);
+    }
     const drewHighFps = drawCell4x4(sheet, cellIdx, -drawSize / 2, -drawSize + 8, drawSize, drawSize);
     if (!drewHighFps && kaiImg.complete && kaiImg.naturalWidth > 0) {
       let col = 0, row = 0;
@@ -4804,17 +4819,14 @@
       const cw = kaiImg.naturalWidth / 4, ch = kaiImg.naturalHeight / 4;
       ctx.drawImage(kaiImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 8, drawSize, drawSize);
     }
-    const hatIdx = studentSave.hatIdx;
-    const hSpec = HAT_SPECS[hatIdx];
-    if (hSpec && alpha === 1 && hatsImg.complete && hatsImg.naturalWidth > 0) {
-      const hcw = hatsImg.naturalWidth / 2, hch = hatsImg.naturalHeight / 2;
-      const runBob = (!reducedMotion && k.onGround && spd > 25) ? Math.sin(k.animT * Math.PI * 0.5) * 1.6 : 0;
-      const airLift = !k.onGround ? Math.max(-2.5, Math.min(2.5, k.vy * -0.004)) : 0;
-      ctx.drawImage(
-        hatsImg,
-        hSpec.c * hcw, hSpec.r * hch, hcw, hch,
-        hSpec.dx - hSpec.size / 2, hSpec.dy + runBob + airLift, hSpec.size, hSpec.size
-      );
+    if (canDrawHat) {
+      if (splitFrac > 0) {
+        const srcSplit = Math.round(hch * splitFrac);
+        const dstSplit = hSpec.size * splitFrac;
+        ctx.drawImage(hatsImg, hSpec.c * hcw, hSpec.r * hch + srcSplit, hcw, hch - srcSplit, hx, hy + dstSplit, hSpec.size, hSpec.size - dstSplit);
+      } else {
+        ctx.drawImage(hatsImg, hSpec.c * hcw, hSpec.r * hch, hcw, hch, hx, hy, hSpec.size, hSpec.size);
+      }
     }
     ctx.restore();
   }
