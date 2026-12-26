@@ -1,5 +1,18 @@
 # Changelog — Hero Kai: Pythonia Quest
 
+## v9.1 (2026-12-26) — High-FPS Character & Pet Smooth-Motion Overhaul
+- **8 New Foot-Pivot-Normalized 16-Frame Atlases (`assets/img_55.webp`..`assets/img_62.webp`, `768×768` RGBA, ACVE 7-gate PASS)**:
+  - **Hero Kai (80 sword-free Chibi 2H frames)**: `img_55` (Idle breathing & cape sway), `img_56` (16-frame Walk/Jog), `img_57` (16-frame Heroic Sprint/Dash), `img_58` (16-frame Acrobatic Jump/Apex/Fall/Land + Climb), `img_59` (10 Victory Cheer + 6 Bonk/Dizzy frames — zero black box!).
+  - **String-Pup (`img_60`)**: 16 Chibi 2H frames with proper Idle Wag & Alert Bark (fixing idle mid-air frames), Bounding Run, Mid-Air Leap, and Victory Cheer.
+  - **Canonical Animated Mounts (`img_61`)**: 4-frame wingbeat **Ember Flight** ping-pong, 4-frame **Moss Golem** march/stomp/cheer, and 4-frame **Cloud Stag** trot/prance/sky-leap/cheer (valley-sliced with zero row bleed).
+  - **Turbo Capybara & Zippy Otter (`img_62`)**: 9 sword-free **Turbo Capybara** gallop frames (+ 60 FPS spring-bobbing sprout leaf!) + 6 sparkling **Zippy Collector Otter** swim/cheer frames.
+- **14–26 FPS Sprite Playback + 60 FPS Secondary Motion**:
+  - Frame-rate-independent exponential `damp()` for Kai squash/stretch, camera follow, String-Pup, Collector Otter, and Prism Owl.
+  - Velocity-driven run lean & air bank (`k.tilt`) carrying collectible hats seamlessly, turnaround skid puffs, stride-synced footstep dust, landing recovery frames, and mount motion-trail afterimages.
+  - **Bouncy Toadstool** continuous 60 FPS elastic spring squash/wobble; **Prism Owl Scout** 60 FPS wingbeat lift, squash/stretch, velocity bank & translucent magenta-cyan wing-sweep arcs.
+  - **Static Puffs** doubled to **14 FPS** + energetic squish-hop/flutter; **NPCs** lively multi-harmonic breathing, sway & greeting bounce; **Golden Dragon Boat** wave-crest rocking; **Cloud-Dragon Kite** flight pitch & wing undulation; animated **Pet Event Racers**.
+- **Pet & Power Guide Banner (carried forward from `ea48739`)**: Live top-center HUD tip banner + clickable 8-pet visual field guide modal (`H` / `Escape`).
+
 ## v9.0 (2026-12-24) — 3-Act Explorer Worlds, 8 Non-Repeating Powers & World Pet Events
 - **Bigger 3-Act Worlds (`~5,500px`)**: Added an Act 2.5 **Power Playground & Pet Event Meadow** (`+1,350px`) between Act 2 and the Rune Shrine across all 11 worlds, complete with a **Guaranteed Power Pedestal**, **High Secret Sky-Vault Treasure Chest**, and **3 Golden Power Refill Rings (`+3s`)** so players can actually savor their powers! Updated Par times (`Gold 85s` / `Silver 125s`).
 - **8 Non-Repeating Special Powers (`assets/img_53.webp` + `assets/img_54.webp`)**:

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hero Kai: Pythonia Quest v9.0 — Explorer & Pet Events</title>
+<title>Hero Kai: Pythonia Quest v9.1 — Smooth-Motion Edition</title>
 <style>
   :root {
     --ink: #2b1b12;
@@ -275,7 +275,7 @@
     padding: 4px 10px 6px 8px; cursor: pointer; pointer-events: auto;
     max-width: min(440px, calc(100vw - 750px)); min-width: 220px;
     color: var(--cream); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
-    overflow: hidden; transition: border-color 0.2s, transform 0.12s, box-shadow 0.2s;
+    overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s;
   }
   #pet-guide-banner:hover { border-color: #fde047; transform: translateX(-50%) translateY(-1px); }
   #pet-guide-banner.pg-active { box-shadow: 0 0 18px rgba(250, 204, 21, 0.38); }
@@ -333,7 +333,7 @@
     .hud-capsule { max-width: calc(100vw - 24px); flex-wrap: nowrap; padding: 3px 6px; gap: 4px; font-size: 11px; overflow: hidden; }
     .hud-btn { padding: 4px 6px; font-size: 10.5px; }
     #quest-guide { top: 96px; left: 12px; right: auto; font-size: 10.5px; }
-    #pet-guide-banner { top: 126px; left: 12px; right: 12px; transform: none; max-width: none; min-width: 0; padding: 3px 8px 5px 6px; }
+    #pet-guide-banner { top: 126px; left: 12px; right: 12px; width: calc(100vw - 24px); transform: none; max-width: none; min-width: 0; padding: 3px 8px 5px 6px; }
     #pet-guide-banner:hover { transform: none; }
     #pg-icon { width: 28px; height: 28px; }
     .pg-title-row { font-size: 10.5px; }
@@ -689,6 +689,34 @@
     stag:      { sx: 29,  sy: 270, sw: 198, sh: 228 },
     owl:       { sx: 272, sy: 291, sw: 224, sh: 186 }
   };
+  // v9.1 High-FPS 16-Frame Character, Pup, Mount & Otter Atlases (768x768 RGBA, 4x4 of 192x192)
+  const kaiIdleImg       = loadImg('assets/img_55.webp');
+  const kaiWalkImg       = loadImg('assets/img_56.webp');
+  const kaiSprintImg     = loadImg('assets/img_57.webp');
+  const kaiJumpImg       = loadImg('assets/img_58.webp');
+  const kaiReactImg      = loadImg('assets/img_59.webp');
+  const pupChibiImg      = loadImg('assets/img_60.webp');
+  const mountsAnimImg    = loadImg('assets/img_61.webp');
+  const capyOtterAnimImg = loadImg('assets/img_62.webp');
+  const KAI_IDLE_FRAMES  = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15];
+  const KAI_CHEER_FRAMES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const KAI_BONK_FRAMES  = [10, 11, 12, 13, 14, 15];
+  const KAI_CLIMB_FRAMES = [2, 3, 6, 7];
+  const KAI_LAND_FRAMES  = [12, 14, 15];
+  const PUP_RUN_FRAMES   = [0, 1, 2, 3, 6, 7];
+  const PUP_IDLE_FRAMES  = [8, 8, 9, 10, 11, 8, 12, 15];
+  const PUP_WIN_FRAMES   = [12, 13, 14, 15, 1, 2];
+  const EMBER_FLY_FRAMES = [12, 13, 14, 15, 14, 13];
+  const CAPY_RUN_FRAMES  = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const OTTER_SWIM_FRAMES = [10, 11, 12, 13, 14, 15, 14, 13, 12, 11];
+  const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+  function drawCell4x4(img, idx, dx, dy, dw, dh) {
+    if (!img || !img.complete || img.naturalWidth === 0) return false;
+    const cw = img.naturalWidth / 4, ch = img.naturalHeight / 4;
+    const col = idx % 4, row = Math.floor(idx / 4);
+    ctx.drawImage(img, col * cw, row * ch, cw, ch, dx, dy, dw, dh);
+    return true;
+  }
   function getPowerSprite(kind) {
     if (POWER86_RECTS[kind]) return { img: power86Img, rect: POWER86_RECTS[kind] };
     if (POWER90_RECTS[kind]) return { img: power90Img, rect: POWER90_RECTS[kind] };
@@ -2568,8 +2596,8 @@
       combo: 0, shrineSolved: false, bridgeReveal: 0, bridgePoppedCount: 0,
       mistAlpha: w.misty ? 0.16 : 0,
       respawn: { x: 56, y: 410 },
-      kai: { x: 56, y: 410, vx: 0, vy: 0, w: 44, h: 52, facing: 1, onGround: false, coyote: 0, airJumps: 0, dashTimer: 0, dashCd: 0, wobbleTimer: 0, cheerTimer: 0, sx: 1, sy: 1, animT: 0, climbing: false, climbCd: 0, onMount: null, onZip: null, onBoat: null },
-      pup: w.hasPup ? { x: 24, y: 430, facing: 1, hopT: 0 } : null,
+      kai: { x: 56, y: 410, vx: 0, vy: 0, w: 44, h: 52, facing: 1, prevFacing: 1, onGround: false, coyote: 0, airJumps: 0, dashTimer: 0, dashCd: 0, wobbleTimer: 0, cheerTimer: 0, landTimer: 0, stepDustT: 0, sx: 1, sy: 1, tilt: 0, animT: 0, mountAnimT: 0, toadPhase: 0, climbing: false, climbCd: 0, onMount: null, onZip: null, onBoat: null },
+      pup: w.hasPup ? { x: 24, y: 430, prevX: 24, prevY: 430, vx: 0, vy: 0, sx: 1, sy: 1, tilt: 0, animT: 0, facing: 1, hopT: 0 } : null,
       platforms: [...w.platforms.map(p => ({ ...p, prevX: p.x, prevY: p.y })), ...(_skyPack.skyPlatforms || []).map(p => ({ ...p, prevX: p.x, prevY: p.y }))],
       bopBlocks: w.bopBlocks.map(b => ({ ...b, w: 42, h: 42, used: false, bumpY: 0 })),
       springs: [...(w.springs || []).map(s => ({ ...s, bounceT: 0, compressT: 0 })), ...(w.finishSprings || []).map(s => ({ ...s, bounceT: 0, compressT: 0 }))],
@@ -3432,19 +3460,25 @@
     if (k.dashCd > 0) k.dashCd -= dt;
     if (k.wobbleTimer > 0) k.wobbleTimer -= dt;
     if (k.cheerTimer > 0) k.cheerTimer -= dt;
-    k.sx += (1 - k.sx) * Math.min(1, dt * 14);
-    k.sy += (1 - k.sy) * Math.min(1, dt * 14);
+    k.landTimer = Math.max(0, (k.landTimer || 0) - dt);
+    k.sx = damp(k.sx, 1, 14, dt);
+    k.sy = damp(k.sy, 1, 14, dt);
 
     if (k.dashTimer > 0) {
       k.dashTimer -= dt;
-      if (state.afterimages.length < 10) state.afterimages.push({ x: k.x, y: k.y, facing: k.facing, alpha: 0.55 });
+      if (state.afterimages.length < 10) state.afterimages.push({ x: k.x, y: k.y, facing: k.facing, alpha: 0.55, mountKind: apU.ember > 0 ? 'ember' : (apU.capy > 0 ? 'capy' : (apU.stag > 0 ? 'stag' : null)) });
     } else {
       const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const isEmberFly = apU.ember > 0 && !k.onMount && !k.onBoat && !k.onZip;
       const maxSpd = isEmberFly ? 330 : (apU.capy > 0 ? Math.round(275 * 1.45) : (apU.stag > 0 ? Math.round(275 * 1.25) : (apU.toadstool > 0 ? 305 : (apU.golem > 0 ? 250 : 275))));
       const accel  = isEmberFly ? 2100 : (apU.capy > 0 ? Math.round(1750 * 1.45) : (apU.stag > 0 ? 2150 : (apU.toadstool > 0 ? 1950 : (apU.golem > 0 ? 1600 : 1750))));
       if (move !== 0) {
+        if (k.onGround && move !== (k.prevFacing || k.facing) && Math.abs(k.vx) > 95 && !reducedMotion) {
+          k.sx = 1.14; k.sy = 0.90;
+          spawnParticles(k.x + k.w / 2, k.y + k.h - 2, 'rgba(231,211,176,0.9)', 3, 72);
+        }
         k.facing = move;
+        k.prevFacing = move;
         k.vx += move * accel * dt;
         if (Math.abs(k.vx) > maxSpd) k.vx = Math.sign(k.vx) * maxSpd;
       } else {
@@ -3453,6 +3487,15 @@
       }
       if (apU.capy > 0 && k.onGround && Math.abs(k.vx) > 95 && Math.random() < 0.35) {
         spawnParticles(k.x + k.w / 2 - k.facing * 20, k.y + k.h - 2, '#e7d3b0', 1, 55);
+      }
+      const mountTrail = !reducedMotion && !k.onMount && !k.onBoat && !k.onZip && (
+        (apU.capy > 0 && Math.abs(k.vx) > 290) ||
+        (apU.ember > 0 && (keys.up || keys.jump)) ||
+        (apU.stag > 0 && !k.onGround)
+      );
+      if (mountTrail && state.afterimages.length < 8 && Math.random() < 0.38) {
+        const mk = apU.ember > 0 ? 'ember' : (apU.capy > 0 ? 'capy' : 'stag');
+        state.afterimages.push({ x: k.x, y: k.y, facing: k.facing, alpha: 0.38, mountKind: mk });
       }
     }
 
@@ -3569,6 +3612,7 @@
           if (p.type === 'conveyor') { k.x += p.dir * p.speed * dt; }
           if (!wasGround) {
             k.sx = 1.2; k.sy = 0.84;
+            k.landTimer = 0.16;
             if (p.type === 'ground' && state.sproutedFlowers.length < 36) {
               state.sproutedFlowers.push({ x: k.x + k.w / 2 + (Math.random() - 0.5) * 18, y: p.y, s: 0.2 });
             }
@@ -3612,7 +3656,29 @@
       }
     }
     if (!k.onGround) k.coyote = Math.max(0, k.coyote - dt);
-    k.animT += dt * (Math.abs(k.vx) > 25 ? 11 : 4);
+    const kSpd = Math.abs(k.vx);
+    if (k.dashTimer > 0 || kSpd > 215) k.animT += dt * (20 + Math.min(6, Math.max(0, kSpd - 215) * 0.03));
+    else if (kSpd > 20) k.animT += dt * (14 + (kSpd / 215) * 8);
+    else k.animT += dt * 11;
+    if (apU.ember > 0) k.mountAnimT = (k.mountAnimT || 0) + dt * ((keys.up || keys.jump) ? 18 : 13);
+    else if (apU.capy > 0) k.mountAnimT = (k.mountAnimT || 0) + dt * (kSpd > 20 ? (17 + Math.min(7, kSpd * 0.018)) : 6);
+    else if (apU.stag > 0) k.mountAnimT = (k.mountAnimT || 0) + dt * (kSpd > 20 ? 16 : 7);
+    else if (apU.golem > 0) k.mountAnimT = (k.mountAnimT || 0) + dt * (kSpd > 20 ? 12 : 6);
+    else k.mountAnimT = (k.mountAnimT || 0) + dt * 8;
+    k.toadPhase = (k.toadPhase || 0) + dt * (kSpd > 20 ? 15 : 8);
+    const targetTilt = reducedMotion ? 0 : (
+      k.climbing ? Math.sin(state.time * 16) * 0.05 :
+      k.onGround ? Math.max(-0.10, Math.min(0.10, k.vx * 0.00032))
+                 : Math.max(-0.14, Math.min(0.14, k.vx * 0.00022 + k.vy * 0.00012))
+    );
+    k.tilt = damp(k.tilt || 0, targetTilt, 16, dt);
+    if (k.onGround && kSpd > 90 && !reducedMotion && !k.onBoat && !k.onMount && !k.onZip) {
+      k.stepDustT = (k.stepDustT || 0) - dt;
+      if (k.stepDustT <= 0) {
+        k.stepDustT = kSpd > 215 ? 0.14 : 0.22;
+        spawnParticles(k.x + k.w / 2 - k.facing * 12, k.y + k.h - 2, 'rgba(231,211,176,0.85)', 2, 48);
+      }
+    }
 
     // v8.0 Sky-Tier Quests & Sky Crumble Update (Advance Modes Only)
     if (state.sky) {
@@ -3864,7 +3930,7 @@
 
     // Goofy Static Puffs (Bounce-to-Heal + Combo Streaks!)
     for (const p of state.puffs) {
-      p.animT += dt * 7;
+      p.animT += dt * 14;
       if (!p.healed) {
         p.x += p.vx * dt;
         if (p.x < p.minX) { p.x = p.minX; p.vx = Math.abs(p.vx); }
@@ -3916,19 +3982,34 @@
           break;
         }
       }
-      state.pup.x += (tx - state.pup.x) * Math.min(1, dt * 4.5);
-      state.pup.y += (ty - state.pup.y) * Math.min(1, dt * 4.5);
-      state.pup.facing = tx >= state.pup.x ? 1 : -1;
-      state.pup.hopT += dt * 10;
+      const pp = state.pup;
+      pp.prevX = pp.x; pp.prevY = pp.y;
+      pp.x = damp(pp.x, tx, 5.4, dt);
+      pp.y = damp(pp.y, ty, 5.4, dt);
+      pp.vx = (pp.x - pp.prevX) / Math.max(0.001, dt);
+      pp.vy = (pp.y - pp.prevY) / Math.max(0.001, dt);
+      const pupSpd = Math.hypot(pp.vx, pp.vy);
+      pp.facing = Math.abs(tx - pp.x) > 3 ? (tx >= pp.x ? 1 : -1) : k.facing;
+      pp.animT = (pp.animT || 0) + dt * (pupSpd > 28 ? (14 + Math.min(6, pupSpd * 0.02)) : 10);
+      pp.hopT += dt * (pupSpd > 28 ? 14 : 8);
+      pp.tilt = damp(pp.tilt || 0, reducedMotion ? 0 : Math.max(-0.12, Math.min(0.12, pp.vx * 0.00038)), 14, dt);
+      const pupWave = (pupSpd > 28 && !reducedMotion) ? Math.sin(pp.animT * Math.PI * 0.5) * 0.05 : 0;
+      pp.sx = damp(pp.sx || 1, 1 + pupWave, 14, dt);
+      pp.sy = damp(pp.sy || 1, 1 - pupWave, 14, dt);
+      if (pupSpd > 90 && !reducedMotion && Math.random() < 0.14) {
+        spawnParticles(pp.x + 20 - pp.facing * 12, pp.y + 32, 'rgba(231,211,176,0.75)', 1, 36);
+      }
     }
 
     // v8.6 Zippy Collector Pet AI (orbits Kai, darts out within 240px to scoop coins, orbs, stars & relics!)
     if (apU.pet > 0) {
       const kcx = k.x + k.w / 2, kcy = k.y + k.h / 2;
       if (!state.collectorPet) {
-        state.collectorPet = { x: kcx - k.facing * 42, y: kcy - 18, angle: 0, mode: 'orbit', target: null, facing: k.facing };
+        state.collectorPet = { x: kcx - k.facing * 42, y: kcy - 18, prevX: kcx - k.facing * 42, prevY: kcy - 18, vx: 0, vy: 0, angle: 0, mode: 'orbit', target: null, facing: k.facing, animT: 0 };
       }
       const pet = state.collectorPet;
+      pet.prevX = pet.x; pet.prevY = pet.y;
+      pet.animT = (pet.animT || 0) + dt * (pet.mode === 'orbit' ? 14 : 20);
       if (pet.mode === 'return' && pet.target) {
         if (pet.target.got) {
           pet.mode = 'orbit'; pet.target = null;
@@ -3986,21 +4067,29 @@
           const tx = kcx + Math.cos(pet.angle) * 54;
           const ty = kcy - 18 + Math.sin(pet.angle * 2) * 14;
           pet.facing = (tx - pet.x) >= 0 ? 1 : -1;
-          pet.x += (tx - pet.x) * Math.min(1, dt * 7);
-          pet.y += (ty - pet.y) * Math.min(1, dt * 7);
+          pet.x = damp(pet.x, tx, 7.5, dt);
+          pet.y = damp(pet.y, ty, 7.5, dt);
         }
       }
+      pet.vx = (pet.x - pet.prevX) / Math.max(0.001, dt);
+      pet.vy = (pet.y - pet.prevY) / Math.max(0.001, dt);
     }
 
     // v9.0 Prism Owl Scout AI (reveals hidden bonkBlocks within 260px!) & Secret Rainbow Coins
     if (apU.owl > 0) {
-      if (!state.scoutOwl) state.scoutOwl = { x: k.x + k.facing * 72, y: k.y - 28, facing: k.facing };
+      if (!state.scoutOwl) state.scoutOwl = { x: k.x + k.facing * 72, y: k.y - 28, prevX: k.x + k.facing * 72, prevY: k.y - 28, vx: 0, vy: 0, facing: k.facing };
       const ow = state.scoutOwl;
+      ow.prevX = ow.x; ow.prevY = ow.y;
       const tx = k.x + k.w / 2 + k.facing * 78;
       const ty = k.y - 30 + (reducedMotion ? 0 : Math.sin(state.time * 5) * 8);
       ow.facing = k.facing;
-      ow.x += (tx - ow.x) * Math.min(1, dt * 6);
-      ow.y += (ty - ow.y) * Math.min(1, dt * 6);
+      ow.x = damp(ow.x, tx, 6.8, dt);
+      ow.y = damp(ow.y, ty, 6.8, dt);
+      ow.vx = (ow.x - ow.prevX) / Math.max(0.001, dt);
+      ow.vy = (ow.y - ow.prevY) / Math.max(0.001, dt);
+      if (!reducedMotion && Math.hypot(ow.vx, ow.vy) > 120 && Math.random() < 0.28) {
+        spawnParticles(ow.x - ow.facing * 10, ow.y + 4, Math.random() < 0.5 ? '#f5d0fe' : '#67e8f9', 1, 42);
+      }
       if (state.tricks && state.tricks.bonkBlocks) {
         for (const bb of state.tricks.bonkBlocks) {
           if (!bb.revealed && Math.hypot((bb.x + 21) - ow.x, (bb.y + 21) - ow.y) < 260) {
@@ -4500,9 +4589,9 @@
     const camScale = viewH < 560 ? Math.max(0.62, viewH / 560) : 1;
     const visWorldW = viewW / camScale;
     const targetCam = k.x + k.facing * 72 - visWorldW * 0.38;
-    state.camX += (Math.max(0, Math.min(Math.max(0, state.w.worldW - visWorldW), targetCam)) - state.camX) * Math.min(1, dt * 7);
+    state.camX = damp(state.camX, Math.max(0, Math.min(Math.max(0, state.w.worldW - visWorldW), targetCam)), 7.2, dt);
     const targetCamY = (k.y < 210) ? Math.max(-260, Math.min(0, k.y - 210)) : 0;
-    state.camY += (targetCamY - (state.camY || 0)) * Math.min(1, dt * 6);
+    state.camY = damp(state.camY || 0, targetCamY, 6.2, dt);
   }
 
   // --- Sprite-First World Draw Helpers (Zero Stick-Figure/SVG Objects!) ---
@@ -4523,7 +4612,11 @@
   }
 
   function drawNPC(npc, bloomed) {
-    const breathe = reducedMotion ? 0 : Math.sin(state.time * 3.8 + npc.x) * 0.025;
+    const near = Math.abs((state.kai.x + 22) - npc.x) < 185;
+    const ph = state.time * 3.8 + npc.x * 0.05;
+    const breathe = reducedMotion ? 0 : (Math.sin(ph) * 0.032 + Math.sin(ph * 2.1) * 0.011);
+    const sway = reducedMotion ? 0 : Math.sin(ph * 0.7) * (near || bloomed ? 0.045 : 0.022);
+    const greetHop = (!reducedMotion && (near || bloomed)) ? -Math.abs(Math.sin(state.time * (bloomed ? 7.5 : 9) + npc.x * 0.02)) * (bloomed ? 3.2 : 4.2) : 0;
     const spr = npcSprites[npc.role];
     ctx.save(); ctx.translate(npc.x, npc.y);
     ctx.fillStyle = 'rgba(43,27,18,0.26)';
@@ -4531,7 +4624,10 @@
     const targetH = npc.role === 'bugking' ? 112 : (npc.role === 'girl' || npc.role === 'mantis' ? 64 : 74);
     if (spr && spr.complete && spr.naturalWidth > 0) {
       const targetW = targetH * (spr.naturalWidth / spr.naturalHeight);
-      ctx.save(); ctx.scale(1 - breathe * 0.6, 1 + breathe);
+      ctx.save();
+      ctx.translate(0, greetHop);
+      ctx.rotate(sway);
+      ctx.scale(1 - breathe * 0.65, 1 + breathe);
       ctx.drawImage(spr, -targetW / 2, -targetH + 2, targetW, targetH);
       ctx.restore();
     }
@@ -4560,71 +4656,151 @@
     ctx.restore();
   }
 
-  function drawKaiSprite(x, y, facing, sx, sy, alpha = 1) {
+  function drawKaiSprite(x, y, facing, sx, sy, alpha = 1, forceMount = null) {
     const k = state.kai;
-    let col = 0, row = 0;
-    if (k.cheerTimer > 0 || state.won) { row = 3; col = 2; }
-    else if (k.dashTimer > 0) { row = 3; col = 1; }
-    else if (!k.onGround) { row = 2; col = k.vy < -60 ? 1 : (k.vy < 80 ? 2 : 3); }
-    else if (Math.abs(k.vx) > 25) { row = 1; col = Math.floor(k.animT) % 4; }
-    else { row = 0; col = Math.floor(k.animT) % 2; }
+    const spd = Math.abs(k.vx);
+    const mT = k.mountAnimT || 0;
+    const apD = state.activePower || {};
+    const allowMount = !k.onMount && !k.onBoat && !k.onZip;
+    const activeMount = forceMount || (alpha === 1 && allowMount
+      ? (apD.ember > 0 ? 'ember' : (apD.capy > 0 ? 'capy' : (apD.golem > 0 ? 'golem' : (apD.toadstool > 0 ? 'toadstool' : (apD.stag > 0 ? 'stag' : null)))))
+      : null);
 
     ctx.save();
-    ctx.globalAlpha = alpha * (k.wobbleTimer > 0 && Math.floor(state.time * 18) % 2 === 0 ? 0.55 : 1);
+    ctx.globalAlpha = alpha * (alpha === 1 && k.wobbleTimer > 0 && Math.floor(state.time * 18) % 2 === 0 ? 0.58 : 1);
     if (alpha === 1 && k.onGround) {
       ctx.fillStyle = 'rgba(43,27,18,0.24)';
-      ctx.beginPath(); ctx.ellipse(x + k.w / 2, y + k.h - 1, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + k.w / 2, y + k.h - 1, activeMount ? 26 : 18, 5.5, 0, 0, Math.PI * 2); ctx.fill();
     }
-    const apD = state.activePower || {};
-    const mountEmber = alpha === 1 && apD.ember > 0 && !k.onMount && !k.onBoat && !k.onZip && power86Img.complete && power86Img.naturalWidth > 0;
-    const mountCapy  = alpha === 1 && !mountEmber && apD.capy > 0 && !k.onMount && !k.onBoat && !k.onZip && power86Img.complete && power86Img.naturalWidth > 0;
-    if (mountEmber) {
-      const er = POWER86_RECTS.ember;
-      const dh = 92, dw = Math.round(dh * (er.sw / er.sh));
-      const bob = reducedMotion ? 0 : Math.sin(state.time * 9) * 3.5;
-      const tilt = reducedMotion ? 0 : Math.max(-0.18, Math.min(0.18, k.vy * 0.0005));
-      ctx.translate(x + k.w / 2, y + k.h - 2 + bob);
-      ctx.scale(facing * sx, sy);
+
+    // --- 1. Ember the Baby Red Dragon (4-frame ping-pong wingbeat + 60 FPS lift surge) ---
+    if (activeMount === 'ember') {
+      const fIdx = EMBER_FLY_FRAMES[Math.floor(mT) % EMBER_FLY_FRAMES.length];
+      const phase = mT * Math.PI * 0.66;
+      const lift = reducedMotion ? 0 : Math.sin(phase) * 4.5;
+      const flapSq = reducedMotion ? 0 : Math.cos(phase) * 0.035;
+      const tilt = reducedMotion ? 0 : Math.max(-0.20, Math.min(0.20, k.vy * 0.00055 + (k.vx * facing) * 0.00018));
+      const dh = 96;
+      ctx.translate(x + k.w / 2, y + k.h - 2 + lift);
+      ctx.scale(facing * sx * (1 - flapSq), sy * (1 + flapSq));
       ctx.rotate(tilt);
-      ctx.shadowColor = 'rgba(251, 146, 60, 0.72)'; ctx.shadowBlur = 14;
-      ctx.drawImage(power86Img, er.sx, er.sy, er.sw, er.sh, -dw / 2, -dh + 10, dw, dh);
+      if (alpha === 1) { ctx.shadowColor = 'rgba(251, 146, 60, 0.72)'; ctx.shadowBlur = 14; }
+      if (!drawCell4x4(mountsAnimImg, fIdx, -dh / 2, -dh + 10, dh, dh) && power86Img.complete && power86Img.naturalWidth > 0) {
+        const er = POWER86_RECTS.ember, dw = Math.round(92 * (er.sw / er.sh));
+        ctx.drawImage(power86Img, er.sx, er.sy, er.sw, er.sh, -dw / 2, -82, dw, 92);
+      }
       ctx.restore();
       return;
     }
-    if (mountCapy) {
-      const cr = POWER86_RECTS.capy;
-      const dh = 88, dw = Math.round(dh * (cr.sw / cr.sh));
-      const gallop = (!reducedMotion && k.onGround && Math.abs(k.vx) > 25) ? Math.sin(state.time * 18) * 0.05 : 0;
-      const bounceY = (!reducedMotion && k.onGround && Math.abs(k.vx) > 25) ? -Math.abs(Math.sin(state.time * 18)) * 3.5 : 0;
+
+    // --- 2. Turbo Capybara Mount (9 sword-free gallop frames + 60 FPS spring sprout leaf) ---
+    if (activeMount === 'capy') {
+      const moving = k.onGround && spd > 20;
+      const fIdx = !k.onGround ? ((k.vy < 0) ? 6 : 7) : (moving ? CAPY_RUN_FRAMES[Math.floor(mT) % CAPY_RUN_FRAMES.length] : (Math.floor(state.time * 4) % 2));
+      const gallopTilt = (!reducedMotion && moving) ? Math.sin(mT * Math.PI * 0.5) * 0.045 : (!k.onGround && !reducedMotion ? Math.max(-0.12, Math.min(0.12, k.vy * 0.00025)) : 0);
+      const bounceY = (!reducedMotion && moving) ? -Math.abs(Math.sin(mT * Math.PI * 0.5)) * 3.8 : 0;
+      const dh = 92;
       ctx.translate(x + k.w / 2, y + k.h + bounceY);
       ctx.scale(facing * sx, sy);
-      ctx.rotate(gallop);
-      ctx.shadowColor = 'rgba(132, 204, 22, 0.45)'; ctx.shadowBlur = 8;
-      ctx.drawImage(power86Img, cr.sx, cr.sy, cr.sw, cr.sh, -dw / 2, -dh + 8, dw, dh);
+      ctx.rotate(gallopTilt);
+      if (alpha === 1) { ctx.shadowColor = 'rgba(132, 204, 22, 0.45)'; ctx.shadowBlur = 9; }
+      if (drawCell4x4(capyOtterAnimImg, fIdx, -dh / 2, -dh + 10, dh, dh)) {
+        // Iconic tiny green sprout leaf bobbing smoothly at 60 FPS on Capybara's brow
+        const leafSway = reducedMotion ? 0 : Math.sin(state.time * (moving ? 18 : 7)) * (moving ? 0.35 : 0.14) - Math.min(0.32, spd * 0.0009);
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.translate(22, -47);
+        ctx.rotate(leafSway);
+        ctx.strokeStyle = '#365314'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -7); ctx.stroke();
+        ctx.fillStyle = '#84cc16'; ctx.strokeStyle = '#1a2e05'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(8, -14, 13, -7); ctx.quadraticCurveTo(6, -2, 0, -6); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.quadraticCurveTo(-5, -13, -9, -8); ctx.quadraticCurveTo(-4, -3, 0, -6); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else if (power86Img.complete && power86Img.naturalWidth > 0) {
+        const cr = POWER86_RECTS.capy, dw = Math.round(88 * (cr.sw / cr.sh));
+        ctx.drawImage(power86Img, cr.sx, cr.sy, cr.sw, cr.sh, -dw / 2, -80, dw, 88);
+      }
       ctx.restore();
       return;
     }
-    const extraMount = alpha === 1 && !k.onMount && !k.onBoat && !k.onZip && power90Img.complete && power90Img.naturalWidth > 0
-      ? (apD.golem > 0 ? 'golem' : (apD.toadstool > 0 ? 'toadstool' : (apD.stag > 0 ? 'stag' : null))) : null;
-    if (extraMount) {
-      const mr = POWER90_RECTS[extraMount];
-      const dh = extraMount === 'toadstool' ? 88 : 92;
-      const dw = Math.round(dh * (mr.sw / mr.sh));
-      const moving = !reducedMotion && k.onGround && Math.abs(k.vx) > 25;
-      const tilt = extraMount === 'stag' && !k.onGround ? -0.10 : (moving ? Math.sin(state.time * (extraMount === 'golem' ? 10 : 16)) * 0.04 : 0);
-      const bobY = moving ? -Math.abs(Math.sin(state.time * (extraMount === 'golem' ? 10 : 16))) * (extraMount === 'golem' ? 2.5 : 4) : 0;
+
+    // --- 3. Moss Golem & Cloud Stag (4-frame canonical mount animations) ---
+    if (activeMount === 'golem' || activeMount === 'stag') {
+      const moving = k.onGround && spd > 20;
+      const cheer = k.cheerTimer > 0 || state.won;
+      const fIdx = activeMount === 'golem'
+        ? (cheer ? 7 : (!k.onGround ? 6 : (moving ? [4, 5, 6, 5][Math.floor(mT) % 4] : [4, 5][Math.floor(state.time * 3.5) % 2])))
+        : (cheer ? 11 : (!k.onGround ? 10 : (moving ? [8, 9, 10, 9][Math.floor(mT) % 4] : [8, 9][Math.floor(state.time * 4) % 2])));
+      const bobY = (!reducedMotion && moving) ? -Math.abs(Math.sin(mT * Math.PI * 0.5)) * (activeMount === 'golem' ? 2.6 : 4.2) : 0;
+      const tilt = reducedMotion ? 0 : (activeMount === 'stag' && !k.onGround ? -0.10 : (moving ? Math.sin(mT * Math.PI * 0.5) * 0.04 : 0));
+      const dh = 96;
       ctx.translate(x + k.w / 2, y + k.h + bobY);
       ctx.scale(facing * sx, sy);
       ctx.rotate(tilt);
-      ctx.shadowColor = (SURPRISE_META[extraMount]?.col || '#38bdf8') + '88'; ctx.shadowBlur = 10;
+      if (alpha === 1) { ctx.shadowColor = (SURPRISE_META[activeMount]?.col || '#38bdf8') + '88'; ctx.shadowBlur = 10; }
+      if (!drawCell4x4(mountsAnimImg, fIdx, -dh / 2, -dh + 10, dh, dh) && power90Img.complete && power90Img.naturalWidth > 0) {
+        const mr = POWER90_RECTS[activeMount], dw = Math.round(92 * (mr.sw / mr.sh));
+        ctx.drawImage(power90Img, mr.sx, mr.sy, mr.sw, mr.sh, -dw / 2, -84, dw, 92);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // --- 4. Bouncy Toadstool (60 FPS continuous elastic spring squash & wobble) ---
+    if (activeMount === 'toadstool' && power90Img.complete && power90Img.naturalWidth > 0) {
+      const mr = POWER90_RECTS.toadstool;
+      const dh = 88, dw = Math.round(dh * (mr.sw / mr.sh));
+      const moving = k.onGround && spd > 20;
+      const sq = reducedMotion ? 0 : Math.sin(k.toadPhase || 0) * (moving ? 0.10 : 0.055);
+      const tilt = reducedMotion ? 0 : Math.cos(k.toadPhase || 0) * (moving ? 0.065 : 0.025);
+      const hopY = (!reducedMotion && moving) ? -Math.abs(Math.sin((k.toadPhase || 0) * 0.5)) * 5 : 0;
+      ctx.translate(x + k.w / 2, y + k.h + hopY);
+      ctx.scale(facing * sx * (1 - sq), sy * (1 + sq));
+      ctx.rotate(tilt);
+      if (alpha === 1) { ctx.shadowColor = 'rgba(248, 113, 113, 0.55)'; ctx.shadowBlur = 10; }
       ctx.drawImage(power90Img, mr.sx, mr.sy, mr.sw, mr.sh, -dw / 2, -dh + 8, dw, dh);
       ctx.restore();
       return;
     }
+
+    // --- 5. Unmounted Hero Kai: 16-Frame High-FPS State Machine + 60 FPS Micro-Stride & Tilt ---
+    let sheet = kaiIdleImg, cellIdx = 0;
+    if (k.cheerTimer > 0 || state.won) {
+      sheet = kaiReactImg; cellIdx = KAI_CHEER_FRAMES[Math.floor(state.time * 14) % KAI_CHEER_FRAMES.length];
+    } else if (k.wobbleTimer > 0) {
+      sheet = kaiReactImg; cellIdx = KAI_BONK_FRAMES[Math.floor(state.time * 14) % KAI_BONK_FRAMES.length];
+    } else if (k.climbing) {
+      sheet = kaiJumpImg; cellIdx = KAI_CLIMB_FRAMES[Math.floor(state.time * (Math.abs(k.vy) > 10 ? 14 : 5)) % KAI_CLIMB_FRAMES.length];
+    } else if (k.dashTimer > 0 || (k.onGround && spd > 215)) {
+      sheet = kaiSprintImg; cellIdx = Math.floor(k.animT) % 16;
+    } else if (!k.onGround) {
+      sheet = kaiJumpImg;
+      const airSet = k.vy < -320 ? [2, 3, 4] : (k.vy < -90 ? [5, 6, 7] : (k.vy <= 90 ? [7, 8, 9] : [9, 10, 11]));
+      cellIdx = airSet[Math.floor(state.time * 16) % airSet.length];
+    } else if ((k.landTimer || 0) > 0 && spd < 45) {
+      sheet = kaiJumpImg;
+      cellIdx = KAI_LAND_FRAMES[Math.min(KAI_LAND_FRAMES.length - 1, Math.floor((1 - k.landTimer / 0.16) * KAI_LAND_FRAMES.length))];
+    } else if (spd > 20) {
+      sheet = kaiWalkImg; cellIdx = Math.floor(k.animT) % 16;
+    } else {
+      sheet = kaiIdleImg; cellIdx = KAI_IDLE_FRAMES[Math.floor(k.animT) % KAI_IDLE_FRAMES.length];
+    }
+
+    const microBob = (!reducedMotion && k.onGround && spd > 20) ? Math.sin(k.animT * Math.PI * 0.25) * 0.02 : 0;
+    const tiltDraw = reducedMotion ? 0 : (k.tilt || 0) * facing;
     ctx.translate(x + k.w / 2, y + k.h);
-    ctx.scale(facing * sx, sy);
+    ctx.scale(facing * sx * (1 - microBob), sy * (1 + microBob));
+    ctx.rotate(tiltDraw);
     const drawSize = 74;
-    if (kaiImg.complete && kaiImg.naturalWidth > 0) {
+    const drewHighFps = drawCell4x4(sheet, cellIdx, -drawSize / 2, -drawSize + 8, drawSize, drawSize);
+    if (!drewHighFps && kaiImg.complete && kaiImg.naturalWidth > 0) {
+      let col = 0, row = 0;
+      if (k.cheerTimer > 0 || state.won) { row = 3; col = 2; }
+      else if (k.dashTimer > 0) { row = 3; col = 1; }
+      else if (!k.onGround) { row = 2; col = k.vy < -60 ? 1 : (k.vy < 80 ? 2 : 3); }
+      else if (spd > 25) { row = 1; col = Math.floor(k.animT) % 4; }
+      else { row = 0; col = Math.floor(k.animT) % 2; }
       const cw = kaiImg.naturalWidth / 4, ch = kaiImg.naturalHeight / 4;
       ctx.drawImage(kaiImg, col * cw, row * ch, cw, ch, -drawSize / 2, -drawSize + 8, drawSize, drawSize);
     }
@@ -4632,7 +4808,7 @@
     const hSpec = HAT_SPECS[hatIdx];
     if (hSpec && alpha === 1 && hatsImg.complete && hatsImg.naturalWidth > 0) {
       const hcw = hatsImg.naturalWidth / 2, hch = hatsImg.naturalHeight / 2;
-      const runBob = (!reducedMotion && k.onGround && Math.abs(k.vx) > 25) ? Math.sin(state.time * 16) * 1.4 : 0;
+      const runBob = (!reducedMotion && k.onGround && spd > 25) ? Math.sin(k.animT * Math.PI * 0.5) * 1.6 : 0;
       const airLift = !k.onGround ? Math.max(-2.5, Math.min(2.5, k.vy * -0.004)) : 0;
       ctx.drawImage(
         hatsImg,
@@ -4644,15 +4820,31 @@
   }
 
   function drawPup(pup) {
-    const moving = Math.abs(state.kai.vx) > 20 || Math.abs(state.kai.x - pup.x) > 70;
-    const row = state.won ? 3 : (moving ? 0 : 1);
-    const col = reducedMotion ? 0 : (Math.floor(state.time * (moving ? 9 : 4)) % 4);
+    const pupSpd = Math.hypot(pup.vx || 0, pup.vy || 0);
+    const moving = pupSpd > 28;
+    const pAnim = pup.animT || (state.time * 10);
+    let cellIdx;
+    if (state.won) cellIdx = PUP_WIN_FRAMES[Math.floor(state.time * 14) % PUP_WIN_FRAMES.length];
+    else if ((pup.vy || 0) < -35) cellIdx = [1, 2][Math.floor(state.time * 14) % 2];
+    else if (moving) cellIdx = PUP_RUN_FRAMES[Math.floor(pAnim) % PUP_RUN_FRAMES.length];
+    else cellIdx = PUP_IDLE_FRAMES[Math.floor(pAnim) % PUP_IDLE_FRAMES.length];
+    const hopY = (!reducedMotion && moving) ? -Math.abs(Math.sin(pAnim * Math.PI * 0.5)) * 6 : 0;
+    const breathe = (!reducedMotion && !moving) ? Math.sin(state.time * 5.2) * 0.032 : 0;
+    const sx = (pup.sx || 1) * (1 - breathe * 0.6), sy = (pup.sy || 1) * (1 + breathe);
+    const tilt = reducedMotion ? 0 : (pup.tilt || 0) * pup.facing;
+
     ctx.save();
     ctx.translate(pup.x + 20, pup.y + 34);
     ctx.fillStyle = 'rgba(43,27,18,0.22)';
-    ctx.beginPath(); ctx.ellipse(0, -1, 16, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.scale(pup.facing, 1);
-    if (stringImg.complete && stringImg.naturalWidth > 0) {
+    const shScale = Math.max(0.75, 1 + hopY * 0.03);
+    ctx.beginPath(); ctx.ellipse(0, -1, 17 * shScale, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(0, hopY);
+    ctx.scale(pup.facing * sx, sy);
+    ctx.rotate(tilt);
+    if (!drawCell4x4(pupChibiImg, cellIdx, -31, -55, 62, 62) && stringImg.complete && stringImg.naturalWidth > 0) {
+      const row = state.won ? 3 : (moving ? 0 : 1);
+      const col = reducedMotion ? 0 : (Math.floor(state.time * (moving ? 14 : 6)) % 4);
       const cw = stringImg.naturalWidth / 4, ch = stringImg.naturalHeight / 4;
       ctx.drawImage(stringImg, col * cw, row * ch, cw, ch, -28, -50, 56, 56);
     }
@@ -4662,8 +4854,8 @@
       ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(15,25,51,0.82)';
       const nw = ctx.measureText(studentSave.pupName).width + 12;
-      ctx.beginPath(); ctx.roundRect(-nw / 2, -62, nw, 15, 6); ctx.fill();
-      ctx.fillStyle = '#fde047'; ctx.fillText(studentSave.pupName, 0, -51);
+      ctx.beginPath(); ctx.roundRect(-nw / 2, -68 + hopY * 0.6, nw, 15, 6); ctx.fill();
+      ctx.fillStyle = '#fde047'; ctx.fillText(studentSave.pupName, 0, -57 + hopY * 0.6);
     }
     ctx.restore();
   }
@@ -4675,6 +4867,8 @@
     const w = state.w;
 
     ctx.save(); ctx.scale(dpr, dpr);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 
     // 1. Vibrant 16-Bit Sunlit Panorama Backdrop
     const sky = ctx.createLinearGradient(0, 0, 0, vh);
@@ -5249,12 +5443,25 @@
         ctx.beginPath(); ctx.roundRect(ev.finishX - 44, 322, 88, 22, 8); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#ecfdf5'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('🏁 PICNIC', ev.finishX, 336.5);
-        const sp = getPowerSprite(ev.petKind);
-        if (sp && sp.img.complete && sp.img.naturalWidth > 0) {
-          const r = sp.rect, h = 68, dw = Math.round(h * (r.sw / r.sh));
-          const hop = reducedMotion ? 0 : Math.abs(Math.sin(state.time * 12)) * 8;
-          ctx.drawImage(sp.img, r.sx, r.sy, r.sw, r.sh, ev.racerX - dw / 2, 445 - h - hop, dw, h);
+        const rSz = 78;
+        const hop = reducedMotion ? 0 : Math.abs(Math.sin(state.time * 14)) * 7;
+        const rk = ev.petKind;
+        let drewRacer = false;
+        ctx.save();
+        ctx.translate(ev.racerX, 445 - hop);
+        if (rk === 'ember') drewRacer = drawCell4x4(mountsAnimImg, EMBER_FLY_FRAMES[Math.floor(state.time * 16) % EMBER_FLY_FRAMES.length], -rSz / 2, -rSz + 8, rSz, rSz);
+        else if (rk === 'capy') drewRacer = drawCell4x4(capyOtterAnimImg, CAPY_RUN_FRAMES[Math.floor(state.time * 18) % CAPY_RUN_FRAMES.length], -rSz / 2, -rSz + 8, rSz, rSz);
+        else if (rk === 'golem') drewRacer = drawCell4x4(mountsAnimImg, [4, 5, 6, 5][Math.floor(state.time * 12) % 4], -rSz / 2, -rSz + 8, rSz, rSz);
+        else if (rk === 'stag') drewRacer = drawCell4x4(mountsAnimImg, [8, 9, 10, 9][Math.floor(state.time * 16) % 4], -rSz / 2, -rSz + 8, rSz, rSz);
+        else if (rk === 'pet') drewRacer = drawCell4x4(capyOtterAnimImg, OTTER_SWIM_FRAMES[Math.floor(state.time * 16) % OTTER_SWIM_FRAMES.length], -32, -62, 64, 64);
+        if (!drewRacer) {
+          const sp = getPowerSprite(rk);
+          if (sp && sp.img.complete && sp.img.naturalWidth > 0) {
+            const r = sp.rect, h = 68, dw = Math.round(h * (r.sw / r.sh));
+            ctx.drawImage(sp.img, r.sx, r.sy, r.sw, r.sh, -dw / 2, -h, dw, h);
+          }
         }
+        ctx.restore();
         ctx.restore();
       }
     }
@@ -5549,8 +5756,10 @@
       const py = p.healed ? p.birdY : p.y;
       if (puffImg.complete && puffImg.naturalWidth > 0) {
         const cw = puffImg.naturalWidth / 4, ch = puffImg.naturalHeight / 4;
-        ctx.save(); ctx.translate(p.x + 28, py + 28);
-        if (p.vx < 0 && !p.healed) ctx.scale(-1, 1);
+        const pHop = reducedMotion ? 0 : (p.healed ? Math.sin(p.animT * 1.4) * 5 : -Math.abs(Math.sin(p.animT * 0.7)) * 4.5);
+        const pSq = reducedMotion ? 0 : (p.healed ? Math.sin(p.animT * 1.4) * 0.06 : Math.sin(p.animT * 1.4) * 0.075);
+        ctx.save(); ctx.translate(p.x + 28, py + 28 + pHop);
+        ctx.scale((p.vx < 0 && !p.healed ? -1 : 1) * (1 - pSq * 0.6), 1 + pSq);
         ctx.drawImage(puffImg, col * cw, row * ch, cw, ch, -30, -30, 60, 60);
         ctx.restore();
       }
@@ -5582,8 +5791,10 @@
       if (dragonBoatImg.complete && dragonBoatImg.naturalWidth > 0) {
         const bw = 132, bh = Math.round(132 * (dragonBoatImg.naturalHeight / dragonBoatImg.naturalWidth));
         ctx.save();
+        const boatRock = reducedMotion ? 0 : Math.sin(state.time * 4.2 + b.t * 8) * 0.045;
         ctx.translate(b.x, b.y + bob + 12);
         if (b.returning) ctx.scale(-1, 1);
+        ctx.rotate(boatRock);
         ctx.shadowColor = 'rgba(251, 191, 36, 0.45)';
         ctx.shadowBlur = 10;
         ctx.drawImage(dragonBoatImg, -bw / 2, -bh + 10, bw, bh);
@@ -5623,6 +5834,10 @@
         ctx.translate(m.x, m.y);
         if (m.returning) ctx.scale(-1, 1);
         const bob = reducedMotion ? 0 : Math.sin(state.time * 6) * 3;
+        const wingUnd = reducedMotion ? 1 : 1 + Math.sin(state.time * 12) * 0.055;
+        const pitch = reducedMotion ? 0 : (m.riding ? -Math.cos(m.t * Math.PI) * 0.20 : Math.sin(state.time * 2.8) * 0.05);
+        ctx.rotate(pitch);
+        ctx.scale(1, wingUnd);
         ctx.drawImage(extrasImg, dr.sx, dr.sy, dr.sw, dr.sh, -dw / 2, -dh / 2 + bob, dw, dh);
       }
       ctx.restore();
@@ -5637,7 +5852,7 @@
       }
     }
 
-    for (const a of state.afterimages) drawKaiSprite(a.x, a.y, a.facing, 1.12, 0.92, a.alpha * 0.45);
+    for (const a of state.afterimages) drawKaiSprite(a.x, a.y, a.facing, 1.08, 0.95, a.alpha * 0.45, a.mountKind || null);
     drawKaiSprite(state.kai.x, state.kai.y, state.kai.facing, state.kai.sx, state.kai.sy, 1);
 
     // Ambient Sun-Motes, Particles & Floating Texts
@@ -5667,11 +5882,16 @@
       const pg = ctx.createRadialGradient(pet.x, pet.y + bob, 4, pet.x, pet.y + bob, 30);
       pg.addColorStop(0, 'rgba(250, 204, 21, 0.55)'); pg.addColorStop(1, 'rgba(250, 204, 21, 0)');
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(pet.x, pet.y + bob, 30, 0, Math.PI * 2); ctx.fill();
-      if (power86Img.complete && power86Img.naturalWidth > 0) {
+      const petSpd = Math.hypot(pet.vx || 0, pet.vy || 0);
+      const oIdx = OTTER_SWIM_FRAMES[Math.floor(pet.animT || (state.time * 14)) % OTTER_SWIM_FRAMES.length];
+      const oTilt = reducedMotion ? 0 : Math.max(-0.28, Math.min(0.28, ((pet.vy || 0) * 0.00055) + ((pet.vx || 0) * pet.facing * 0.00018)));
+      const oStretch = reducedMotion ? 0 : Math.min(0.14, petSpd * 0.00024);
+      ctx.translate(pet.x, pet.y + bob);
+      ctx.scale(pet.facing * (1 + oStretch), 1 - oStretch * 0.45);
+      ctx.rotate(oTilt);
+      if (!drawCell4x4(capyOtterAnimImg, oIdx, -28, -28, 56, 56) && power86Img.complete && power86Img.naturalWidth > 0) {
         const pr = POWER86_RECTS.pet;
         const ph = 44, pw = Math.round(ph * (pr.sw / pr.sh));
-        ctx.translate(pet.x, pet.y + bob);
-        ctx.scale(pet.facing, 1);
         ctx.drawImage(power86Img, pr.sx, pr.sy, pr.sw, pr.sh, -pw / 2, -ph / 2, pw, ph);
       }
       ctx.restore();
@@ -5679,15 +5899,30 @@
     // v9.0 Prism Owl Scout Helper
     if (state.activePower.owl > 0 && state.scoutOwl) {
       const ow = state.scoutOwl;
+      const wingBeat = reducedMotion ? 0 : Math.sin(state.time * 15);
+      const liftY = wingBeat * 5.5;
+      const owTilt = reducedMotion ? 0 : Math.max(-0.24, Math.min(0.24, ((ow.vy || 0) * 0.00055) + ((ow.vx || 0) * ow.facing * 0.00022)));
       ctx.save();
-      const og = ctx.createRadialGradient(ow.x, ow.y, 4, ow.x, ow.y, 32);
-      og.addColorStop(0, 'rgba(232, 121, 249, 0.52)'); og.addColorStop(1, 'rgba(232, 121, 249, 0)');
-      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ow.x, ow.y, 32, 0, Math.PI * 2); ctx.fill();
+      const og = ctx.createRadialGradient(ow.x, ow.y + liftY, 4, ow.x, ow.y + liftY, 34);
+      og.addColorStop(0, 'rgba(232, 121, 249, 0.56)'); og.addColorStop(1, 'rgba(232, 121, 249, 0)');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(ow.x, ow.y + liftY, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(ow.x, ow.y + liftY);
+      ctx.scale(ow.facing, 1);
+      ctx.rotate(owTilt);
+      // Translucent magenta-cyan wing-sweep arcs synced to downstroke
+      if (!reducedMotion && wingBeat > 0.15) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.75, wingBeat * 0.65);
+        ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-4, -2, 26, Math.PI * 1.15, Math.PI * 1.65); ctx.stroke();
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(4, -2, 26, -Math.PI * 0.65, -Math.PI * 0.15); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.scale(1 - wingBeat * 0.08, 1 + wingBeat * 0.13);
       if (power90Img.complete && power90Img.naturalWidth > 0) {
         const r = POWER90_RECTS.owl;
-        const oh = 46, owd = Math.round(oh * (r.sw / r.sh));
-        ctx.translate(ow.x, ow.y);
-        ctx.scale(ow.facing, 1);
+        const oh = 48, owd = Math.round(oh * (r.sw / r.sh));
         ctx.drawImage(power90Img, r.sx, r.sy, r.sw, r.sh, -owd / 2, -oh / 2, owd, oh);
       }
       ctx.restore();
