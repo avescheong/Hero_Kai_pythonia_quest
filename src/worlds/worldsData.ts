@@ -2,7 +2,7 @@ import type { WorldDef } from '../types/game';
 import { extendWorldsWithAct2 } from './act2Builder';
 
 export function createWorlds(): WorldDef[] {
-  const WORLDS: any[] = [
+  const WORLDS: WorldDef[] = [
     // WORLD 1: SILENT VILLAGE (print())
     {
       id: 0, ch: 1, shortLabel: 'W1: Village', name: 'Silent Village',

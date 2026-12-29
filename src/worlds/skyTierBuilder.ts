@@ -1,6 +1,6 @@
-import type { DifficultyMode, SkyTierPack } from '../types/game';
+import type { CrumbleCloud, DifficultyMode, PlatformDef, RuntimeClimbable, RuntimeSpring, RuntimeUpdraft, SkyTierPack, WorldDef } from '../types/game';
 
-export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): SkyTierPack {
+export function buildSkyTierPack(w: WorldDef, idx: number, diff: DifficultyMode): SkyTierPack {
     if (diff === 'story') {
       return { archetype: null, questType: null, climbables: [], skyPlatforms: [], skyQuest: null, skyUpdrafts: [], skyPrism: null, skySprings: [], skyCrumble: [] };
     }
@@ -20,9 +20,9 @@ export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): Sky
     ];
     const cfg = ARCHETYPES[idx % ARCHETYPES.length];
     // Snap base X onto the solid ground platform closest to this world's distinct zone target (x: 340..1580)
-    const groundCands = (w.platforms || []).filter((p: any) => p.type === 'ground' && p.w >= 110 && p.x >= 260 && p.x <= (w.act2X || 1800) - 180);
+    const groundCands = (w.platforms || []).filter((p) => p.type === 'ground' && p.w >= 110 && p.x >= 260 && p.x <= (w.act2X || 1800) - 180);
     const targetBx = Math.round(360 + cfg.zone * 1250);
-    let bestG = groundCands[0] || (w.platforms || []).find((p: any) => p.type === 'ground');
+    let bestG = groundCands[0] || (w.platforms || []).find((p) => p.type === 'ground');
     for (const g of groundCands) {
       if (!bestG || Math.abs((g.x + g.w / 2) - targetBx) < Math.abs((bestG.x + bestG.w / 2) - targetBx)) bestG = g;
     }
@@ -39,11 +39,11 @@ export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): Sky
       [180, 145, 190]  // Rooftop peak
     ];
     const sil = SILHOUETTES[idx % SILHOUETTES.length];
-    const climbables: any[] = [];
-    const skyPlatforms: any[] = [];
-    const skyUpdrafts: any[] = [];
-    const skySprings: any[] = [];
-    const skyCrumble: any[] = [];
+    const climbables: RuntimeClimbable[] = [];
+    const skyPlatforms: PlatformDef[] = [];
+    const skyUpdrafts: RuntimeUpdraft[] = [];
+    const skySprings: RuntimeSpring[] = [];
+    const skyCrumble: CrumbleCloud[] = [];
     let skyPrism = null;
     let skyQuest = null;
 
@@ -112,7 +112,7 @@ export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): Sky
         { x: bx + 395, y: y2, w: 135, h: 22, type: 'sky', style: cfg.style, isSky: true }
       );
       if (spicy) {
-        skySprings.push({ x: bx + 235, y: y1 - 30, bounceT: 0, cheeky: true });
+        skySprings.push({ x: bx + 235, y: y1 - 30, bounceT: 0, compressT: 0, cheeky: true });
       }
       skyQuest = {
         type: cfg.qType, title: cfg.qTitle, icon: cfg.icon, done: false,

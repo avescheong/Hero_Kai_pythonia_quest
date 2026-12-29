@@ -142,6 +142,7 @@ export interface CrumbleCloud {
   triggered: boolean;
   gone: boolean;
   regen: number;
+  isSky?: boolean;
 }
 
 export interface PlatformDef {
@@ -164,7 +165,8 @@ export interface PlatformDef {
   vy?: number;
   speed?: number;
   dir?: number;
-  phase?: 'blue' | 'gold' | number;
+  phase?: 'blue' | 'gold' | 'amber' | number;
+  ribbon?: boolean | string;
   cx?: number;
   cy?: number;
   rx?: number;
@@ -422,6 +424,7 @@ export interface RuntimeSpring {
   compressT: number;
   isSky?: boolean;
   neutral?: boolean;
+  cheeky?: boolean;
 }
 
 export interface RuntimeClimbable {
@@ -753,7 +756,7 @@ export interface WorldDef {
   finishNodes?: Array<{ x: number; y: number }>;
   trees?: Array<[number, number]>;
   platforms: PlatformDef[];
-  bridgeBlocks?: PlatformDef[];
+  bridgeBlocks?: Array<{ x: number; y: number; w: number; h: number; label?: string; type?: string; ribbon?: boolean | string }>;
   shrine: ShrineConfig;
   flag: { x: number; y: number };
   checkpoints: Array<{ x: number; y: number }>;
@@ -765,7 +768,7 @@ export interface WorldDef {
   npcs: RuntimeNpc[];
   stalls?: RuntimeStall[];
   springs?: Array<{ x: number; y: number; power?: number; launchVx?: number }>;
-  finishSprings?: Array<{ x: number; y: number; power?: number; launchVx?: number }>;
+  finishSprings?: Array<{ x: number; y: number; power?: number; launchVx?: number; bounceT?: number; compressT?: number; neutral?: boolean }>;
   powerups?: Array<{ x: number; y: number; kind: PowerId | string }>;
   powerRings?: Array<{ x: number; y: number; kind?: PowerId | string }>;
   worldClimbables?: RuntimeClimbable[];
