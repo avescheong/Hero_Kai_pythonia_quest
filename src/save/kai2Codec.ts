@@ -77,45 +77,97 @@ export function encodeSavePayload(save: StudentSave): string {
   return 'KAI2-' + toBase64Utf8(JSON.stringify(compact));
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeBoolMap(input: unknown, worldCount: number): Record<number, boolean> {
+  const out: Record<number, boolean> = {};
+  if (Array.isArray(input)) {
+    for (const id of input) {
+      const n = Number(id);
+      if (Number.isInteger(n) && n >= 0 && n < worldCount) out[n] = true;
+    }
+  } else if (input && typeof input === 'object') {
+    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+      if (FORBIDDEN_KEYS.has(k)) continue;
+      const n = Number(k);
+      if (Number.isInteger(n) && n >= 0 && n < worldCount && Boolean(v)) out[n] = true;
+    }
+  }
+  return out;
+}
+
+function sanitizeNumMap(input: unknown, worldCount: number, maxVal = 1e9, integerOnly = false): Record<number, number> {
+  const out: Record<number, number> = {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
+  for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+    if (FORBIDDEN_KEYS.has(k)) continue;
+    const idx = Number(k);
+    const num = Number(v);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= worldCount) continue;
+    if (!Number.isFinite(num) || num < 0) continue;
+    const clamped = Math.min(maxVal, integerOnly ? Math.trunc(num) : num);
+    out[idx] = clamped;
+  }
+  return out;
+}
+
 export function decodeSavePayload(code: string, worldCount = 11): StudentSave | null {
   const clean = (code || '').trim();
   if (!clean.startsWith('KAI1-') && !clean.startsWith('KAI2-')) return null;
   try {
     const obj = JSON.parse(fromBase64Utf8(clean.slice(5)));
-    if (!obj || typeof obj !== 'object') return null;
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
     const out = createDefaultStudentSave();
     out.currentWorld = Math.max(0, Math.min(worldCount - 1, Math.trunc(Number(obj.w)) || 0));
-    (Array.isArray(obj.c) ? obj.c : []).forEach((id: unknown) => { out.completed[Number(id)] = true; });
-    out.bestStars = (obj.s && typeof obj.s === 'object') ? obj.s : {};
-    out.bestScores = (obj.sc && typeof obj.sc === 'object') ? obj.sc : {};
-    out.bestTimes = (obj.tm && typeof obj.tm === 'object') ? obj.tm : {};
-    (Array.isArray(obj.ms) ? obj.ms : []).forEach((id: unknown) => { out.missionsDone[Number(id)] = true; });
-    out.totalCoins = Number(obj.g) || 0;
+    out.completed = sanitizeBoolMap(obj.c, worldCount);
+    out.bestStars = sanitizeNumMap(obj.s, worldCount, 3, true);
+    out.bestScores = sanitizeNumMap(obj.sc, worldCount, 9999999, true);
+    out.bestTimes = sanitizeNumMap(obj.tm, worldCount, 36000, false);
+    out.missionsDone = sanitizeBoolMap(obj.ms, worldCount);
+    const coins = Number(obj.g);
+    out.totalCoins = Number.isFinite(coins) && coins > 0 ? Math.min(999999, Math.trunc(coins)) : 0;
     out.hatIdx = clampHatIdx(obj.h);
-    out.pupName = String(obj.p || 'String').slice(0, 12);
+    out.pupName = (typeof obj.p === 'string' && obj.p.trim() ? obj.p.trim() : 'String').slice(0, 12);
     out.syllabusMode = obj.sy === 1 ? 'full' : 'foundations';
     const df: DifficultyMode = (obj.df === 'trickster' || obj.df === 'spicy') ? obj.df : 'story';
     out.difficulty = df;
-    (Array.isArray(obj.td) ? obj.td : []).forEach((id: unknown) => { out.tricksterDone[Number(id)] = true; });
-    (Array.isArray(obj.sd) ? obj.sd : []).forEach((id: unknown) => { out.spicyDone[Number(id)] = true; });
-    (Array.isArray(obj.sk) ? obj.sk : []).forEach((id: unknown) => { out.skyStars[Number(id)] = true; });
-    out.bestBonks = (obj.bb && typeof obj.bb === 'object') ? obj.bb : {};
-    (Array.isArray(obj.pe) ? obj.pe : []).forEach((id: unknown) => { out.petEventsDone[Number(id)] = true; });
+    out.tricksterDone = sanitizeBoolMap(obj.td, worldCount);
+    out.spicyDone = sanitizeBoolMap(obj.sd, worldCount);
+    out.skyStars = sanitizeBoolMap(obj.sk, worldCount);
+    out.bestBonks = sanitizeNumMap(obj.bb, worldCount, 9999, true);
+    out.petEventsDone = sanitizeBoolMap(obj.pe, worldCount);
     return out;
   } catch {
     return null;
   }
 }
 
-export function loadStudentSaveFromStorage(base: StudentSave): StudentSave {
+export function loadStudentSaveFromStorage(base: StudentSave, worldCount = 11): StudentSave {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        const merged: StudentSave = { ...base, ...parsed };
-        merged.hatIdx = clampHatIdx(merged.hatIdx);
-        return merged;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const out = createDefaultStudentSave();
+        out.currentWorld = Math.max(0, Math.min(worldCount - 1, Math.trunc(Number(parsed.currentWorld)) || 0));
+        out.completed = sanitizeBoolMap(parsed.completed, worldCount);
+        out.bestStars = sanitizeNumMap(parsed.bestStars, worldCount, 3, true);
+        out.bestScores = sanitizeNumMap(parsed.bestScores, worldCount, 9999999, true);
+        out.bestTimes = sanitizeNumMap(parsed.bestTimes, worldCount, 36000, false);
+        out.missionsDone = sanitizeBoolMap(parsed.missionsDone, worldCount);
+        const coins = Number(parsed.totalCoins);
+        out.totalCoins = Number.isFinite(coins) && coins > 0 ? Math.min(999999, Math.trunc(coins)) : 0;
+        out.hatIdx = clampHatIdx(parsed.hatIdx);
+        out.pupName = (typeof parsed.pupName === 'string' && parsed.pupName.trim() ? parsed.pupName.trim() : base.pupName).slice(0, 12);
+        out.syllabusMode = parsed.syllabusMode === 'full' ? 'full' : 'foundations';
+        out.difficulty = (parsed.difficulty === 'trickster' || parsed.difficulty === 'spicy') ? parsed.difficulty : 'story';
+        out.tricksterDone = sanitizeBoolMap(parsed.tricksterDone, worldCount);
+        out.spicyDone = sanitizeBoolMap(parsed.spicyDone, worldCount);
+        out.skyStars = sanitizeBoolMap(parsed.skyStars, worldCount);
+        out.bestBonks = sanitizeNumMap(parsed.bestBonks, worldCount, 9999, true);
+        out.petEventsDone = sanitizeBoolMap(parsed.petEventsDone, worldCount);
+        out.savedAt = typeof parsed.savedAt === 'string' ? parsed.savedAt.slice(0, 24) : base.savedAt;
+        return out;
       }
     }
   } catch {

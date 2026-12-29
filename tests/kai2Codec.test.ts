@@ -77,5 +77,23 @@ describe('KAI1- / KAI2- Student Save Codec', () => {
     expect(decodeSavePayload('')).toBeNull();
     expect(decodeSavePayload('INVALID-123')).toBeNull();
     expect(decodeSavePayload('KAI2-%%%NOT_BASE64%%%')).toBeNull();
+    const arrCode = 'KAI2-' + btoa(unescape(encodeURIComponent(JSON.stringify([1, 2, 3]))));
+    expect(decodeSavePayload(arrCode, 11)).toBeNull();
+  });
+
+  it('sanitizes negative coins, out-of-range bestStars, non-finite times, and prototype-pollution keys', () => {
+    const hostileJson = '{"w":0,"g":-999,"s":{"0":999999,"1":-4,"99":3,"__proto__":3},"tm":{"0":"not-a-num","1":-5,"2":42.5},"sc":{"0":999999999,"1":-20},"bb":{"0":-3,"1":7},"pe":{"0":true,"constructor":true,"prototype":true,"99":true}}';
+    const code = 'KAI2-' + btoa(unescape(encodeURIComponent(hostileJson)));
+    const decoded = decodeSavePayload(code, 11);
+    expect(decoded).not.toBeNull();
+    expect(decoded!.totalCoins).toBe(0);
+    expect(decoded!.bestStars).toEqual({ 0: 3 });
+    expect(decoded!.bestTimes).toEqual({ 2: 42.5 });
+    expect(decoded!.bestScores).toEqual({ 0: 9999999 });
+    expect(decoded!.bestBonks).toEqual({ 1: 7 });
+    expect(decoded!.petEventsDone).toEqual({ 0: true });
+    expect(Object.prototype.hasOwnProperty.call(decoded!.bestStars, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(decoded!.petEventsDone, 'constructor')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(decoded!.petEventsDone, 'prototype')).toBe(false);
   });
 });

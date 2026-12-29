@@ -148,7 +148,6 @@ export function createSpriteHelpers(rt: GameRuntime) {
 
   function drawPowerThumb(cvs: HTMLCanvasElement | null, kind: string, fallbackEmoji: string): void {
     if (!cvs) return;
-    if (!cvs) return;
     const c = cvs.getContext('2d');
     if (!c) return;
     c.clearRect(0, 0, cvs.width, cvs.height);
@@ -238,7 +237,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
       : null);
 
     ctx.save();
-    ctx.globalAlpha = alpha * (alpha === 1 && k.wobbleTimer > 0 && Math.floor(rt.state.time * 18) % 2 === 0 ? 0.58 : 1);
+    ctx.globalAlpha = alpha * (alpha === 1 && k.wobbleTimer > 0 && (rt.reducedMotion ? true : Math.floor(rt.state.time * 18) % 2 === 0) ? 0.68 : 1);
     if (alpha === 1) {
       const sh = k.onGround
         ? { y: y + k.h - 1, scale: 1, alpha: 0.26 }

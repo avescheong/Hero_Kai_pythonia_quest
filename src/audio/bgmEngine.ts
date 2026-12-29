@@ -6,7 +6,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (AC) { try { audioCtx = new AC(); } catch (_) { audioCtx = null; } }
     }
     if (audioCtx && audioCtx.state === 'suspended' && !muted) audioCtx.resume().catch(() => {});
     if (bgm && !bgm.timer && bgmEnabled && !muted && getSnap().started) bgm.start();
@@ -205,18 +205,21 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
         if (Math.abs(trackEl.playbackRate - targetRate) > 0.005) {
           try { trackEl.playbackRate = targetRate; } catch (_) {}
         }
-        if (Math.abs(trackEl.volume - targetVol) > 0.005) trackEl.volume = targetVol;
+        const clampedVol = Math.max(0, Math.min(1, targetVol));
+        if (Math.abs(trackEl.volume - clampedVol) > 0.005) { try { trackEl.volume = clampedVol; } catch (_) {} }
         if (shouldPlay) {
           if (trackEl.paused) {
-            const p = trackEl.play();
-            if (p && typeof p.catch === 'function') {
-              p.catch((err: any) => {
-                if (err && err.name !== 'NotAllowedError') useFallback = true;
-              });
-            }
+            try {
+              const p = trackEl.play();
+              if (p && typeof p.catch === 'function') {
+                p.catch((err: any) => {
+                  if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError') useFallback = true;
+                });
+              }
+            } catch (_) {}
           }
         } else if (!trackEl.paused) {
-          trackEl.pause();
+          try { trackEl.pause(); } catch (_) {}
         }
         return;
       }

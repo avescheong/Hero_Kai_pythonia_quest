@@ -19,7 +19,9 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
   } = rt;
 
     if (!rt.started || rt.modalOpen || state.won) return;
-    if (rt.freezeTimer > 0) { rt.freezeTimer -= dt; return; }
+    if (!Number.isFinite(dt) || dt <= 0) return;
+  dt = Math.min(dt, 0.035);
+  if (rt.freezeTimer > 0) { rt.freezeTimer = Math.max(0, rt.freezeTimer - dt); return; }
     state.time += dt;
     state.elapsed += dt;
     const prevSec = Math.floor(state.elapsed - dt);
@@ -31,10 +33,13 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
     if (apU.ember > 0) {
       apU.ember = Math.max(0, apU.ember - dt); powerTicked = true;
       if (apU.ember === 0) {
-        apU.emberGlide = 1.5;
-        sfx.featherGlide();
-        spawnParticles(state.kai.x + state.kai.w / 2, state.kai.y + state.kai.h / 2, '#fde047', 18, 145);
-        showToast('🪶 Ember zoomed ahead! Safe 1.5s Feather-Glide down!', 2200);
+        const ek = state.kai;
+        if (!ek.onGround && !ek.onBoat && !ek.onMount && !ek.onZip && !ek.climbing) {
+          apU.emberGlide = 1.5;
+          sfx.featherGlide();
+          spawnParticles(ek.x + ek.w / 2, ek.y + ek.h / 2, '#fde047', 18, 145);
+          showToast('🪶 Ember zoomed ahead! Safe 1.5s Feather-Glide down!', 2200);
+        }
         bgm.sync(); updatePowerBar();
       }
     } else if (apU.emberGlide > 0) {
@@ -76,7 +81,9 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       state.vfxRings.forEach((rg: any) => { rg.r += ((rg.maxR - rg.r) * 8 + 90) * dt; rg.life -= dt; });
       state.vfxRings = state.vfxRings.filter((rg: any) => rg.life > 0);
     }
+    if (state.vfxRings && state.vfxRings.length > 24) state.vfxRings.splice(0, state.vfxRings.length - 24);
     if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
+    if (state.shrineExitCd > 0) state.shrineExitCd = Math.max(0, state.shrineExitCd - dt);
     if (apU.pet > 0) {
       apU.pet = Math.max(0, apU.pet - dt); powerTicked = true;
       if (apU.pet === 0) {
@@ -206,7 +213,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
     if (k.climbCd > 0) k.climbCd = Math.max(0, k.climbCd - dt);
     const allClimbables = [...(state.worldClimbables || []), ...((state.sky && state.sky.climbables) || [])];
     let onClimbable = null;
-    if (k.climbCd <= 0 && !k.onMount && !k.onZip) {
+    if (k.climbCd <= 0 && !k.onMount && !k.onZip && !k.onBoat) {
       for (const cl of allClimbables) {
         if (k.x + k.w > cl.x - 10 && k.x < cl.x + cl.w + 10 && k.y + k.h >= cl.topY - 8 && k.y <= cl.botY + 8) {
           onClimbable = cl; break;
@@ -311,8 +318,9 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           state.combo = 0;
           if (apU.emberGlide > 0) { apU.emberGlide = 0; updatePowerBar(); }
           if (apU.golem <= 0 && p.type === 'crumbleRef' && p.cc && !p.cc.triggered) { p.cc.triggered = true; p.cc.timer = 0.42; }
-          if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - p.prevX); k.y += (p.y - p.prevY); }
+          if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - p.prevX); }
           if (p.type === 'conveyor') { k.x += p.dir * p.speed * dt; }
+          k.x = Math.max(8, Math.min(state.w.worldW - k.w - 8, k.x));
           if (!wasGround) {
             const sq = computeLandingSquash(prevVyLand, reducedMotion);
             k.sx = sq.sx; k.sy = sq.sy;
@@ -359,6 +367,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
             }
           }
         }
+        break;
       }
     }
     if (!k.onGround) k.coyote = Math.max(0, k.coyote - dt);
@@ -596,7 +605,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     // Bulletproof Safe-Surface Respawn Helper (Never spawns inside floor or over a pit!)
     function getSafeRespawn(targetX: number, fallbackY: number) {
-      const plats = getActivePlatforms().filter(p => p.type !== 'bopRef' && p.type !== 'phase' && p.type !== 'crumbleRef' && !p.isSky && p.w >= 60);
+      const plats = getActivePlatforms().filter(p => p.type !== 'bopRef' && p.type !== 'phase' && p.type !== 'crumbleRef' && p.type !== 'tempCloud' && !p.isSky && p.w >= 60);
       let best = null, bestDist = Infinity;
       for (const p of plats) {
         const within = targetX >= p.x + 12 && targetX <= p.x + p.w - 12;
@@ -620,6 +629,10 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     // Gentle cloud catch
     if (k.y > 620) {
+      if (k.onMount) { k.onMount.riding = false; k.onMount.cd = 0.5; k.onMount.returning = true; k.onMount = null; }
+      if (k.onBoat) { k.onBoat.riding = false; k.onBoat.cd = 0.5; k.onBoat.returning = true; k.onBoat = null; }
+      if (k.onZip) { k.onZip.active = false; k.onZip.cd = 0.5; k.onZip = null; }
+      k.climbing = false; k.dashTimer = 0;
       const safe = getSafeRespawn(state.respawn.x + k.w / 2, state.respawn.y);
       k.x = safe.x; k.y = safe.y; k.vx = 0; k.vy = 0; k.onGround = false;
       k.wobbleTimer = (state.difficulty === 'story' ? 1.0 : 0.2); sfx.wobble();
@@ -1118,7 +1131,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     // Rune Shrine Trigger
     const sh = state.w.shrine;
-    if (!state.shrineSolved && Math.hypot((k.x + k.w/2) - (sh.x + 24), (k.y + k.h/2) - (sh.y + 20)) < 56) {
+    if (!state.shrineSolved && (state.shrineExitCd || 0) <= 0 && Math.hypot((k.x + k.w/2) - (sh.x + 24), (k.y + k.h/2) - (sh.y + 20)) < 56) {
       openShrine();
     }
 
@@ -1154,7 +1167,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           m.x = m.x0;
           m.y = m.y0 + (reducedMotion ? 0 : Math.sin(state.time * 2.8) * 7);
         }
-        if (!k.onMount && !k.onZip && m.cd <= 0 && !m.returning && Math.hypot((k.x + k.w / 2) - m.x, (k.y + k.h / 2) - m.y) < 56) {
+        if (!k.onMount && !k.onZip && !k.onBoat && m.cd <= 0 && !m.returning && Math.hypot((k.x + k.w / 2) - m.x, (k.y + k.h / 2) - m.y) < 56) {
           m.riding = true; k.onMount = m; k.climbing = false; k.vy = 0;
           sfx.dragonMount();
           spawnParticles(m.x, m.y, '#fde047', 18, 175);
@@ -1223,7 +1236,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
         z.t = Math.max(0, z.t - dt * 0.8);
         const zx = z.x0 + (z.x1 - z.x0) * z.t;
         const zy = z.y0 + (z.y1 - z.y0) * z.t;
-        if (!k.onZip && !k.onMount && z.cd <= 0 && Math.hypot((k.x + k.w / 2) - zx, (k.y + 10) - zy) < 42) {
+        if (!k.onZip && !k.onMount && !k.onBoat && z.cd <= 0 && Math.hypot((k.x + k.w / 2) - zx, (k.y + 10) - zy) < 42) {
           z.active = true; k.onZip = z; k.climbing = false;
           sfx.zipLatch();
           addFloatText(zx, zy - 16, '⚡ ZIPLINE!', '#7dd3fc');

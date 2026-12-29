@@ -160,7 +160,6 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     w.act25Plats = pgPlats;
     newPlats.push(...pgPlats);
     w.chests = w.chests || [];
-    w.chests.push({ x: px + 675, y: 128 });
     w.powerRings = [
       { x: px + 375, y: 305 },
       { x: px + 685, y: 225 },
@@ -332,6 +331,7 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     w.shrine.x += SHIFT;
     (w.bridgeBlocks || []).forEach((b: any) => { b.x += SHIFT; });
     w.flag.x += SHIFT;
+    w.chests.push({ x: px + 675, y: 128 });
 
     // Anchor Act 2 checkpoint, bopBlock, spring, puff, powerups, and coins dynamically to this world's Act 2 platforms!
     const gStart = act2Plats.find((p: any) => p.type === 'ground') || act2Plats[0];
@@ -344,7 +344,8 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     let rx0 = Math.min(350, Math.round(g0.x + Math.max(180, g0.w * 0.62)));
     const ry0 = g0.y - 112;
     let tries = 0;
-    while (tries < 6 && w.bopBlocks.some((b: any) => Math.abs(b.x - rx0) < 50 && Math.abs(b.y - ry0) < 52)) {
+    const hitsPlat = (bx: number, by: number) => w.platforms.some((p: any) => p.type !== 'ground' && bx < p.x + p.w + 4 && bx + 42 > p.x - 4 && by < p.y + (p.h || 26) + 4 && by + 42 > p.y - 4);
+    while (tries < 8 && (w.bopBlocks.some((b: any) => Math.abs(b.x - rx0) < 50 && Math.abs(b.y - ry0) < 52) || hitsPlat(rx0, ry0))) {
       rx0 += 56; tries++;
     }
     w.bopBlocks.push({ x: rx0, y: ry0, reward: 'surprise', label: '★' });
@@ -355,7 +356,11 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     const sKind1 = SHOWCASE_POWERS[idx % SHOWCASE_POWERS.length];
     const sKind2 = SURPRISE_CYCLE[(idx + 3) % SURPRISE_CYCLE.length];
     const sKind3 = SHOWCASE_POWERS[(idx + 4) % SHOWCASE_POWERS.length];
-    w.bopBlocks.push({ x: Math.round(gStart.x + 52), y: gStart.y - 110, reward: 'surprise', label: '★' });
+    let rx2 = Math.round(gStart.x + 52);
+    const ry2 = gStart.y - 110;
+    let t2 = 0;
+    while (t2 < 6 && hitsPlat(rx2, ry2)) { rx2 += 56; t2++; }
+    w.bopBlocks.push({ x: rx2, y: ry2, reward: 'surprise', label: '★' });
     w.springs = w.springs || [];
     w.springs.push({ x: Math.round(gMid.x + gMid.w - 42), y: gMid.y - 40 });
     w.puffs.push({ x: Math.round(gMid.x + gMid.w * 0.45), y: gMid.y - 50, minX: gMid.x + 16, maxX: gMid.x + gMid.w - 58 });

@@ -408,7 +408,9 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
         const el = document.getElementById(id);
         if (el && el.classList.contains('open')) {
           el.classList.remove('open');
-          rt.modalOpen = !rt.started; bgm.sync();
+          if (id === 'shrine-modal' && rt.state) rt.state.shrineExitCd = 1.2;
+          rt.modalOpen = !rt.started || !!document.querySelector('.modal-backdrop.open');
+          bgm.sync();
           e.preventDefault();
           return;
         }
@@ -431,17 +433,21 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     if (e.code === 'ArrowUp' || e.code === 'KeyW') rt.keys.up = false;
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') rt.keys.jump = false;
   });
-  const resetKeys = () => { rt.keys.left = rt.keys.right = rt.keys.jump = rt.keys.up = false; };
+  const resetKeys = () => {
+    rt.keys.left = rt.keys.right = rt.keys.jump = rt.keys.up = false;
+    document.querySelectorAll('.t-btn.pressed').forEach(el => el.classList.remove('pressed'));
+  };
   window.addEventListener('blur', resetKeys);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       resetKeys();
       if (rt.rafId) { cancelAnimationFrame(rt.rafId); rt.rafId = null; }
       audioEngine.suspendAudio();
-      bgm.sync();
+      bgm.stop();
     } else {
       rt.lastTime = performance.now();
       audioEngine.resumeAudio();
+      if (rt.started && audioEngine.getBgmEnabled() && !audioEngine.getMuted()) bgm.start();
       bgm.sync();
       if (!rt.rafId) rt.rafId = requestAnimationFrame(loop);
     }
@@ -467,7 +473,7 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
   });
   byId('btn-map').addEventListener('click', () => { ensureAudio(); openMapModal(); });
   byId('btn-close-map').addEventListener('click', () => {
-    byId('map-modal').classList.remove('open'); rt.modalOpen = !rt.started; bgm.sync();
+    byId('map-modal').classList.remove('open'); rt.modalOpen = !rt.started || !!document.querySelector('.modal-backdrop.open'); bgm.sync();
     if (rt.started && rt.state && rt.state.difficulty !== rt.studentSave.difficulty) initWorld(rt.worldIdx);
   });
   byId('btn-hat').addEventListener('click', () => {
@@ -484,7 +490,7 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
   });
   byId('btn-save').addEventListener('click', () => { ensureAudio(); openSaveModal(); });
   byId('btn-close-save').addEventListener('click', () => {
-    byId('save-modal').classList.remove('open'); rt.modalOpen = !rt.started; bgm.sync();
+    byId('save-modal').classList.remove('open'); rt.modalOpen = !rt.started || !!document.querySelector('.modal-backdrop.open'); bgm.sync();
   });
   byId('btn-copy-code').addEventListener('click', () => {
     const inp = byId<HTMLInputElement>('save-code-out');
@@ -496,8 +502,10 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
   });
   byId('btn-download-save').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(rt.studentSave, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url;
     a.download = 'hero_kai_student_save.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     sfx.save(); showToast('⬇ Downloaded hero_kai_student_save.json!', 2000);
   });
   byId('btn-load-code').addEventListener('click', () => {
@@ -527,10 +535,13 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
   byId('btn-cast-spell').addEventListener('click', castSpell);
   byId('pet-guide-banner').addEventListener('click', () => { ensureAudio(); openPetGuideModal(); });
   byId('btn-close-pet-guide').addEventListener('click', () => {
-    byId('pet-guide-modal').classList.remove('open'); rt.modalOpen = !rt.started; bgm.sync();
+    byId('pet-guide-modal').classList.remove('open'); rt.modalOpen = !rt.started || !!document.querySelector('.modal-backdrop.open'); bgm.sync();
   });
   byId('btn-close-shrine').addEventListener('click', () => {
-    byId('shrine-modal').classList.remove('open'); rt.modalOpen = false; bgm.sync();
+    byId('shrine-modal').classList.remove('open');
+    if (rt.state) rt.state.shrineExitCd = 1.2;
+    rt.modalOpen = !rt.started || !!document.querySelector('.modal-backdrop.open');
+    bgm.sync();
   });
   byId('btn-next-world').addEventListener('click', () => {
     byId('win-modal').classList.remove('open'); rt.modalOpen = false; bgm.sync();

@@ -74,6 +74,19 @@ describe('Hero Kai Worlds, Builders & Asset Manifest', () => {
     expect(fs.existsSync(path.resolve('public', BGM_TRACK_URI))).toBe(true);
   });
 
+  it('keeps all chests strictly inside worldW and avoids surprise bopBlock overlaps across all 11 worlds', () => {
+    worlds.forEach((w, idx) => {
+      expect(w.chests.length, `W${idx} should have chests`).toBeGreaterThan(0);
+      for (const ch of w.chests) {
+        expect(ch.x, `W${idx} chest x=${ch.x} must be >= 0`).toBeGreaterThanOrEqual(0);
+        expect(ch.x + 36, `W${idx} chest x=${ch.x} must be strictly inside worldW=${w.worldW}`).toBeLessThan(w.worldW);
+      }
+      for (const bb of (w.bopBlocks || [])) {
+        expect(bb.x, `W${idx} bopBlock x=${bb.x} inside worldW`).toBeLessThan(w.worldW);
+      }
+    });
+  });
+
   it('computes frame-rate-independent exponential damp() cleanly', () => {
     expect(damp(0, 10, 12, 0)).toBe(0);
     const step = damp(0, 10, 12, 1 / 60);

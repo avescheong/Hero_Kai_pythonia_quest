@@ -8,6 +8,7 @@
     --font: "Inter", "Nunito", system-ui, -apple-system, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  input, textarea { user-select: text; -webkit-user-select: text; }
   html, body { width: 100%; height: 100%; height: 100svh; height: 100dvh; overflow: clip; background: #0f1933; font-family: var(--font); color: var(--cream); touch-action: none; }
   #game-wrap { position: relative; width: 100%; height: 100%; height: 100svh; height: 100dvh; overflow: clip; }
   canvas { display: block; width: 100%; height: 100%; image-rendering: auto; }

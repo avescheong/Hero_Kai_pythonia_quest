@@ -24,6 +24,8 @@ export function attachWorldSession(rt: GameRuntime): void {
   function initWorld(idx: number): void {
     rt.worldIdx = idx;
     rt.studentSave.currentWorld = idx;
+    rt.freezeTimer = 0;
+    rt.keys.left = rt.keys.right = rt.keys.jump = rt.keys.up = false;
     const w = WORLDS[idx];
     const dPref = rt.studentSave.difficulty === 'spicy' ? '💀 ' : (rt.studentSave.difficulty === 'trickster' ? '😈 ' : '');
     document.getElementById('world-label')!.textContent = dPref + w.shortLabel;
@@ -57,7 +59,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       collectorPet: null,
       scoutOwl: null,
       tempClouds: [],
-      stompWaves: [], vfxRings: [], shakeT: 0, shakeMag: 0,
+      stompWaves: [], vfxRings: [], shakeT: 0, shakeMag: 0, shrineExitCd: 0,
       rainbowCoins: [],
       stompCd: 0,
       toadChain: 0,
@@ -99,7 +101,7 @@ export function attachWorldSession(rt: GameRuntime): void {
         const sp0: any = adv ? _skyPack.skyPlatforms[0] : null;
         return {
           ...m, active: true, done: _diff === 'story' ? !!rt.studentSave.missionsDone[idx] : false, got: 0, total: 3,
-          items: adv ? [
+          items: (adv ? [
             { x: Math.round(sp0.x + sp0.w * 0.5), y: sp0.y - 34, got: false },
             { x: ax + 460, y: 325, got: false },
             { x: pxE + 685, y: 345, got: false }
@@ -107,7 +109,15 @@ export function attachWorldSession(rt: GameRuntime): void {
             { x: 430, y: 335, got: false },
             { x: ax + 455, y: 330, got: false },
             { x: pxE + 685, y: 345, got: false }
-          ]
+          ]).map(it => {
+            let y = it.y;
+            for (const p of w.platforms) {
+              if (it.x >= p.x - 12 && it.x <= p.x + p.w + 12 && y >= p.y - 16 && y <= p.y + (p.h || 26) + 12) {
+                y = Math.min(y, p.y - 34);
+              }
+            }
+            return { ...it, y };
+          })
         };
       })(),
       petEvent: (() => {
@@ -116,7 +126,7 @@ export function attachWorldSession(rt: GameRuntime): void {
         return {
           ...ev,
           archX: pxE + 165, archY: 455,
-          finishX: pxE + 1090,
+          finishX: pxE + 1110,
           active: false, done: _diff === 'story' ? !!(rt.studentSave.petEventsDone && rt.studentSave.petEventsDone[idx]) : false,
           cd: 0, timer: 18, got: 0, total: ev.type === 'parade' ? 8 : (ev.type === 'rescue' ? 3 : (ev.type === 'rings' ? 5 : 1)),
           items: [], racerX: pxE + 210, wonFirst: false
@@ -134,6 +144,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       won: false
     };
     updateHud();
+    updatePowerBar();
     if (rt.started) {
       sfx.worldStinger(idx);
       showToast(w.twistHint ? `${w.orbIcon} ${w.name}: ${w.twistHint}` : `${w.orbIcon} ${w.name} — Rescue 3 ${w.orbName} & reach the Rune Shrine!`, 3200);
@@ -163,9 +174,6 @@ export function attachWorldSession(rt: GameRuntime): void {
     if (rt.state.petEvent && !rt.state.petEvent.done) miss.push('🐾 Pet Event');
     if (!rt.state.shrineSolved) miss.push('✨ Shrine');
     return miss;
-  }
-  function clearMounts(ap: any) {
-    ap.ember = 0; ap.emberGlide = 0; ap.capy = 0; ap.golem = 0; ap.toadstool = 0; ap.stag = 0;
   }
   function startPetEvent(ev: any): void {
     if (!ev || ev.done || ev.active || ev.cd > 0) return;
@@ -285,13 +293,13 @@ export function attachWorldSession(rt: GameRuntime): void {
       showToast(`🦉 Prism Owl Scout (${dur}s${wTag}): Reveals traps & 6 Secret Rainbow Coins + 2× coin score!`, 3200);
       spawnParticles(x, y, '#e879f9', 26, 215);
     } else if (kind === 'starlight') {
-      ap.starlight = dur; k.airJumps = 1;
+      ap.starlight = dur; k.airJumps = Math.max(k.airJumps || 0, ap.stag > 0 ? 3 : 1);
       sfx.starlightAura();
       addScore(100, x, y, `✨ STARLIGHT WILDCARD! ${dur}s`);
       showToast(`✨ Starlight Feather-Magnet (${dur}s${wTag}): Moon-hops + 240px magnet + super-boings!`, 3200);
       spawnParticles(x, y, '#c084fc', 26, 215);
     } else if (kind === 'feather') {
-      ap.feather = 14; k.airJumps = 1;
+      ap.feather = 14; k.airJumps = Math.max(k.airJumps || 0, ap.stag > 0 ? 3 : 1);
       addScore(75, x, y, '🪶 WIND FEATHER! Double Jump!');
       showToast('🪶 Wind Feather (14s): Press Jump mid-air to Double-Jump!', 2600);
       sfx.star(); spawnParticles(x, y, '#fde047', 22, 200);
@@ -315,9 +323,11 @@ export function attachWorldSession(rt: GameRuntime): void {
       const a = Math.random() * Math.PI * 2, sp = speed * (0.4 + Math.random() * 0.8);
       rt.state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: 3 + Math.random() * 4, color, life: 0.45 + Math.random() * 0.35, maxLife: 0.8 });
     }
+    if (rt.state.particles.length > 180) rt.state.particles.splice(0, rt.state.particles.length - 180);
   }
   function addFloatText(x: number, y: number, text: string, color = '#fde047'): void {
     rt.state.floatingTexts.push({ x, y, text, color, life: 1.1 });
+    if (rt.state.floatingTexts.length > 24) rt.state.floatingTexts.splice(0, rt.state.floatingTexts.length - 24);
   }
 
   function getActivePlatforms() {

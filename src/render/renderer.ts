@@ -228,7 +228,7 @@ export function renderFrame(rt: GameRuntime): void {
     for (const p of getActivePlatforms()) {
       if (p.type === 'bopRef') continue;
       if (p.type === 'tempCloud') {
-        const fade = p.life < 1 ? (0.45 + 0.45 * Math.abs(Math.sin(state.time * 16))) : 0.92;
+        const fade = p.life < 1 ? (reducedMotion ? 0.62 : (0.45 + 0.45 * Math.abs(Math.sin(state.time * 16)))) : 0.92;
         ctx.save(); ctx.globalAlpha = fade;
         const cg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         cg.addColorStop(0, '#f0f9ff'); cg.addColorStop(1, '#7dd3fc');
@@ -1032,7 +1032,7 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
       }
     }
-    if (state.vfxRings && state.vfxRings.length > 0) {
+    if (!reducedMotion && state.vfxRings && state.vfxRings.length > 0) {
       ctx.save();
       for (const rg of state.vfxRings) {
         const a = Math.max(0, rg.life / rg.maxLife);
@@ -1123,22 +1123,25 @@ export function renderFrame(rt: GameRuntime): void {
       ctx.save();
       if (state.activePower.shield) {
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)'; ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(cx, cy, 34 + Math.sin(state.time * 6) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 34 + (reducedMotion ? 0 : Math.sin(state.time * 6) * 2), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       if (state.activePower.magnet > 0) {
+        const magAngle = reducedMotion ? 0 : state.time * 2;
         ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(cx, cy, 44 + Math.sin(state.time * 8) * 3, state.time * 2, state.time * 2 + Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 44 + (reducedMotion ? 0 : Math.sin(state.time * 8) * 3), magAngle, magAngle + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
       }
       if (state.activePower.feather > 0 || state.activePower.emberGlide > 0) {
         ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(cx, cy + 4, 28 + Math.sin(state.time * 10) * 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy + 4, 28 + (reducedMotion ? 0 : Math.sin(state.time * 10) * 2), 0, Math.PI * 2); ctx.stroke();
       }
       if (state.activePower.starlight > 0) {
+        const slAngle = reducedMotion ? 0 : state.time * 2.2;
         ctx.strokeStyle = 'rgba(253, 224, 71, 0.82)'; ctx.setLineDash([7, 5]); ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(cx, cy, 48 + Math.sin(state.time * 7) * 3, state.time * 2.2, state.time * 2.2 + Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 48 + (reducedMotion ? 0 : Math.sin(state.time * 7) * 3), slAngle, slAngle + Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(cx, cy, 38 + Math.cos(state.time * 8) * 2.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, 38 + (reducedMotion ? 0 : Math.cos(state.time * 8) * 2.5), 0, Math.PI * 2); ctx.stroke();
         if (!reducedMotion) {
           ctx.save();
           ctx.strokeStyle = 'rgba(233, 213, 255, 0.55)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
@@ -1154,7 +1157,7 @@ export function renderFrame(rt: GameRuntime): void {
           ctx.restore();
         }
         for (let si = 0; si < 4; si++) {
-          const sa = state.time * 3.4 + si * (Math.PI / 2);
+          const sa = (reducedMotion ? 0 : state.time * 3.4) + si * (Math.PI / 2);
           const sxp = cx + Math.cos(sa) * 48, syp = cy + Math.sin(sa) * 48;
           ctx.fillStyle = si % 2 === 0 ? '#fef08a' : '#e9d5ff';
           ctx.beginPath(); ctx.arc(sxp, syp, 4.2, 0, Math.PI * 2); ctx.fill();
