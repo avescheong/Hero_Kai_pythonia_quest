@@ -57,7 +57,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       collectorPet: null,
       scoutOwl: null,
       tempClouds: [],
-      stompWaves: [],
+      stompWaves: [], vfxRings: [], shakeT: 0, shakeMag: 0,
       rainbowCoins: [],
       stompCd: 0,
       toadChain: 0,
@@ -68,8 +68,8 @@ export function attachWorldSession(rt: GameRuntime): void {
       combo: 0, shrineSolved: false, bridgeReveal: 0, bridgePoppedCount: 0,
       mistAlpha: w.misty ? 0.16 : 0,
       respawn: { x: 56, y: 410 },
-      kai: { x: 56, y: 410, vx: 0, vy: 0, w: 44, h: 52, facing: 1, prevFacing: 1, onGround: false, coyote: 0, airJumps: 0, dashTimer: 0, dashCd: 0, wobbleTimer: 0, cheerTimer: 0, landTimer: 0, stepDustT: 0, sx: 1, sy: 1, tilt: 0, animT: 0, mountAnimT: 0, toadPhase: 0, climbing: false, climbCd: 0, onMount: null, onZip: null, onBoat: null },
-      pup: w.hasPup ? { x: 24, y: 430, prevX: 24, prevY: 430, vx: 0, vy: 0, sx: 1, sy: 1, tilt: 0, animT: 0, facing: 1, hopT: 0 } : null,
+      kai: { x: 56, y: 410, vx: 0, vy: 0, w: 44, h: 52, facing: 1, prevFacing: 1, onGround: false, coyote: 0, airJumps: 0, dashTimer: 0, dashCd: 0, wobbleTimer: 0, cheerTimer: 0, landTimer: 0, stepDustT: 0, sx: 1, sy: 1, tilt: 0, animT: 0, mountAnimT: 0, toadPhase: 0, climbing: false, climbCd: 0, onMount: null, onZip: null, onBoat: null, hatLagY: 0, hatLagVy: 0, idleTimer: 0, fidgetT: 0, emberBeatSign: 1, capyStepT: 0, golemStepT: 0, stagStepT: 0 },
+      pup: w.hasPup ? { x: 24, y: 430, prevX: 24, prevY: 430, vx: 0, vy: 0, sx: 1, sy: 1, tilt: 0, animT: 0, facing: 1, hopT: 0, emote: '', emoteT: 0, scoopTarget: null, pawDustT: 0, happyHopT: 0 } : null,
       platforms: [...w.platforms.map(p => ({ ...p, prevX: p.x, prevY: p.y })), ...(_skyPack.skyPlatforms || []).map(p => ({ ...p, prevX: p.x, prevY: p.y }))],
       bopBlocks: w.bopBlocks.map(b => ({ ...b, w: 42, h: 42, used: false, bumpY: 0 })),
       springs: [...(w.springs || []).map(s => ({ ...s, bounceT: 0, compressT: 0 })), ...(w.finishSprings || []).map((s: any) => ({ ...s, bounceT: 0, compressT: 0 }))],
@@ -397,6 +397,7 @@ export function attachWorldSession(rt: GameRuntime): void {
         k.onGround = false; k.coyote = 0; k.sx = 0.74; k.sy = 1.32;
         sfx.toadBoing(rt.state.toadChain);
         spawnParticles(k.x + k.w / 2, k.y + k.h, '#fca5a5', 14, 165);
+        rt.state.vfxRings.push({ x: k.x + k.w / 2, y: k.y + k.h - 2, r: 8, maxR: 40 + rt.state.toadChain * 12, color: '#fca5a5', life: 0.34, maxLife: 0.34 });
         addFloatText(k.x + k.w / 2, k.y - 12, rt.state.toadChain >= 2 ? `🍄 SUPER HOP x${rt.state.toadChain}!` : '🍄 BOING!', '#fecaca');
       } else {
         const capyBoost = ap.capy > 0;
@@ -420,6 +421,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       rt.state.tempClouds.push({ x: Math.round(k.x + k.w / 2 - 48), y: Math.round(k.y + k.h + 2), w: 96, h: 18, life: 4.5, maxLife: 4.5, type: 'tempCloud' });
       sfx.stagLeap();
       spawnParticles(k.x + k.w / 2, k.y + k.h, '#7dd3fc', 16, 150);
+      rt.state.vfxRings.push({ x: k.x + k.w / 2, y: k.y + k.h, r: 10, maxR: 54, color: '#7dd3fc', life: 0.38, maxLife: 0.38 });
       addFloatText(k.x + k.w / 2, k.y - 10, '🦌 SKY STEP!', '#bae6fd');
     } else if ((ap.feather > 0 || ap.starlight > 0) && k.airJumps > 0) {
       const isStar = ap.starlight > 0 && ap.feather <= 0;
@@ -427,6 +429,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       k.sx = 0.8; k.sy = 1.26;
       if (isStar) sfx.starlightAura(); else sfx.jump();
       spawnParticles(k.x + k.w / 2, k.y + k.h, isStar ? '#c084fc' : '#fde047', 12, 130);
+      rt.state.vfxRings.push({ x: k.x + k.w / 2, y: k.y + k.h - 2, r: 8, maxR: isStar ? 52 : 42, color: isStar ? '#c084fc' : '#fde047', life: 0.34, maxLife: 0.34 });
       addFloatText(k.x + k.w / 2, k.y - 10, isStar ? '✨ MOON HOP!' : '🪶 DOUBLE JUMP!', isStar ? '#f3e8ff' : '#fef08a');
     }
   }
@@ -439,6 +442,8 @@ export function attachWorldSession(rt: GameRuntime): void {
       k.sx = 1.26; k.sy = 0.8;
       sfx.dash();
       spawnParticles(k.x + k.w / 2, k.y + k.h / 2, '#38bdf8', 9, 140);
+      k.hatLagVy = -110;
+      rt.state.vfxRings.push({ x: k.x + k.w / 2, y: k.y + k.h / 2, r: 6, maxR: 38, color: '#38bdf8', life: 0.24, maxLife: 0.24 });
     }
   }
 

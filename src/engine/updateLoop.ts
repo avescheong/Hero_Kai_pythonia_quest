@@ -1,5 +1,6 @@
 import { damp } from '../assets/manifest';
 import { SURPRISE_META, clearMounts, formatTime, getMedal } from '../entities/powerDeck';
+import { computeLandingSquash, stepSpring, computeSwoopStep, computeOwlFigure8 } from '../render/animJuice';
 import { HATS } from '../save/kai2Codec';
 import { SURPRISE_CYCLE } from '../worlds/act2Builder';
 import type { GameRuntime } from './runtime';
@@ -71,6 +72,11 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       state.stompWaves.forEach((sw: any) => { sw.r += 340 * dt; sw.life -= dt; });
       state.stompWaves = state.stompWaves.filter((sw: any) => sw.life > 0);
     }
+    if (state.vfxRings && state.vfxRings.length > 0) {
+      state.vfxRings.forEach((rg: any) => { rg.r += ((rg.maxR - rg.r) * 8 + 90) * dt; rg.life -= dt; });
+      state.vfxRings = state.vfxRings.filter((rg: any) => rg.life > 0);
+    }
+    if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
     if (apU.pet > 0) {
       apU.pet = Math.max(0, apU.pet - dt); powerTicked = true;
       if (apU.pet === 0) {
@@ -170,9 +176,9 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       const maxSpd = isEmberFly ? 330 : (apU.capy > 0 ? Math.round(275 * 1.45) : (apU.stag > 0 ? Math.round(275 * 1.25) : (apU.toadstool > 0 ? 305 : (apU.golem > 0 ? 250 : 275))));
       const accel  = isEmberFly ? 2100 : (apU.capy > 0 ? Math.round(1750 * 1.45) : (apU.stag > 0 ? 2150 : (apU.toadstool > 0 ? 1950 : (apU.golem > 0 ? 1600 : 1750))));
       if (move !== 0) {
-        if (k.onGround && move !== (k.prevFacing || k.facing) && Math.abs(k.vx) > 95 && !reducedMotion) {
-          k.sx = 1.14; k.sy = 0.90;
-          spawnParticles(k.x + k.w / 2, k.y + k.h - 2, 'rgba(231,211,176,0.9)', 3, 72);
+        if (k.onGround && move !== (k.prevFacing || k.facing) && Math.abs(k.vx) > 125 && !reducedMotion) {
+          k.sx = 0.78; k.sy = 1.12; k.tilt = -move * 0.14; k.hatLagVy = -75;
+          spawnParticles(k.x + k.w / 2, k.y + k.h - 2, 'rgba(231,211,176,0.92)', 4, 85);
         }
         k.facing = move;
         k.prevFacing = move;
@@ -308,14 +314,17 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - p.prevX); k.y += (p.y - p.prevY); }
           if (p.type === 'conveyor') { k.x += p.dir * p.speed * dt; }
           if (!wasGround) {
-            k.sx = 1.2; k.sy = 0.84;
-            k.landTimer = 0.16;
+            const sq = computeLandingSquash(prevVyLand, reducedMotion);
+            k.sx = sq.sx; k.sy = sq.sy;
+            k.landTimer = sq.landDuration;
+            k.hatLagVy = Math.min(180, prevVyLand * 0.28);
             if (p.type === 'ground' && state.sproutedFlowers.length < 36) {
               state.sproutedFlowers.push({ x: k.x + k.w / 2 + (Math.random() - 0.5) * 18, y: p.y, s: 0.2 });
             }
             if (apU.golem > 0 && prevVyLand > 220) {
               const gx = k.x + k.w / 2, gy = p.y;
               state.stompWaves.push({ x: gx, y: gy, r: 12, life: 0.45, maxLife: 0.45 });
+              if (!reducedMotion) { state.shakeT = 0.16; state.shakeMag = 2.8; }
               sfx.golemStomp();
               for (const sw of state.prismSwitches) {
                 if (sw.cd <= 0 && Math.hypot(gx - sw.x, gy - sw.y) < 155) {
@@ -369,6 +378,59 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
                  : Math.max(-0.14, Math.min(0.14, k.vx * 0.00022 + k.vy * 0.00012))
     );
     k.tilt = damp(k.tilt || 0, targetTilt, 16, dt);
+    // Stage 1: Spring-damped Hat secondary motion + Idle micro-fidget + Climb rustle
+    const hatTarget = reducedMotion ? 0 : Math.max(-5, Math.min(5, -k.vy * 0.008));
+    const hatNext = stepSpring(k.hatLagY || 0, k.hatLagVy || 0, hatTarget, 210, 15, dt, reducedMotion);
+    k.hatLagY = hatNext.value; k.hatLagVy = hatNext.velocity;
+    if (k.onGround && kSpd <= 15 && !k.climbing && k.cheerTimer <= 0 && k.wobbleTimer <= 0) {
+      k.idleTimer = (k.idleTimer || 0) + dt;
+      if (k.idleTimer >= 3.5 && !reducedMotion) { k.idleTimer = 0; k.fidgetT = 0.45; k.hatLagVy = -85; }
+    } else {
+      k.idleTimer = 0;
+    }
+    if ((k.fidgetT || 0) > 0) k.fidgetT = Math.max(0, k.fidgetT - dt);
+    if (k.climbing && Math.abs(k.vy) > 10 && !reducedMotion && Math.random() < 0.22) {
+      spawnParticles(k.x + k.w / 2, k.y + k.h * 0.5, '#bbf7d0', 1, 42);
+    }
+    // Stage 3: Mount-synced footsteps, wing-downstroke sparks, micro-shake & bliss sparkles
+    if (!reducedMotion && !k.onBoat && !k.onMount && !k.onZip) {
+      if (apU.ember > 0) {
+        const beatSign = Math.cos((k.mountAnimT || 0) * Math.PI * 0.66) >= 0 ? 1 : -1;
+        if (beatSign < 0 && (k.emberBeatSign || 1) >= 0) {
+          spawnParticles(k.x + k.w / 2 - k.facing * 10, k.y + k.h - 8, '#fb923c', 3, 75);
+        }
+        k.emberBeatSign = beatSign;
+      } else if (apU.emberGlide > 0 && Math.random() < 0.16) {
+        state.vfxRings.push({ x: k.x + k.w / 2, y: k.y + k.h + 2, r: 8, maxR: 32, color: '#fde047', life: 0.28, maxLife: 0.28 });
+      }
+      if (apU.capy > 0 && k.onGround) {
+        if (kSpd > 95) {
+          k.capyStepT = (k.capyStepT || 0) - dt;
+          if (k.capyStepT <= 0) {
+            k.capyStepT = kSpd > 280 ? 0.12 : 0.2;
+            spawnParticles(k.x + k.w / 2 - k.facing * 18, k.y + k.h - 2, '#d9f99d', 2, 62);
+          }
+        } else if (Math.random() < 0.03) {
+          spawnParticles(k.x + k.w / 2 + k.facing * 14, k.y + 8, '#fef08a', 1, 24);
+        }
+      }
+      if (apU.golem > 0 && k.onGround && kSpd > 45) {
+        k.golemStepT = (k.golemStepT || 0) - dt;
+        if (k.golemStepT <= 0) {
+          k.golemStepT = 0.28;
+          state.shakeT = Math.max(state.shakeT || 0, 0.08);
+          state.shakeMag = Math.max(state.shakeMag || 0, 1.5);
+          spawnParticles(k.x + k.w / 2, k.y + k.h - 2, '#34d399', 3, 68);
+        }
+      }
+      if (apU.stag > 0 && k.onGround && kSpd > 60) {
+        k.stagStepT = (k.stagStepT || 0) - dt;
+        if (k.stagStepT <= 0) {
+          k.stagStepT = 0.18;
+          spawnParticles(k.x + k.w / 2 - k.facing * 12, k.y + k.h - 2, '#bae6fd', 2, 56);
+        }
+      }
+    }
     if (k.onGround && kSpd > 90 && !reducedMotion && !k.onBoat && !k.onMount && !k.onZip) {
       k.stepDustT = (k.stepDustT || 0) - dt;
       if (k.stepDustT <= 0) {
@@ -667,19 +729,27 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     // String Companion (trots & fetches nearby coins!)
     if (state.pup) {
+      const pp = state.pup;
       let tx = k.x - k.facing * 52, ty = k.y + 20;
+      pp.scoopTarget = null;
       for (const c of state.coinsList) {
-        if (!c.got && Math.hypot(c.x - state.pup.x, c.y - state.pup.y) < 115) {
+        if (!c.got && Math.hypot(c.x - pp.x, c.y - pp.y) < 115) {
           tx = c.x - 16; ty = c.y - 16;
-          if (Math.hypot(c.x - (state.pup.x + 18), c.y - (state.pup.y + 18)) < 26) {
+          pp.scoopTarget = { x: c.x, y: c.y };
+          if (Math.hypot(c.x - (pp.x + 18), c.y - (pp.y + 18)) < 26) {
             c.got = true; state.coins++; studentSave.totalCoins++; sfx.coin(); updateHud();
+            pp.emote = '✨'; pp.emoteT = 0.85; pp.happyHopT = 0.35; pp.scoopTarget = null;
             spawnParticles(c.x, c.y, '#f7c852', 8, 100);
             addFloatText(c.x, c.y - 12, `🐶 ${studentSave.pupName} fetched!`, '#fde047');
           }
           break;
         }
       }
-      const pp = state.pup;
+      if ((pp.emoteT || 0) > 0) pp.emoteT = Math.max(0, pp.emoteT - dt);
+      if ((pp.happyHopT || 0) > 0) pp.happyHopT = Math.max(0, pp.happyHopT - dt);
+      if (k.cheerTimer > 0.85 && (pp.emoteT || 0) <= 0.1) { pp.emote = '❤️'; pp.emoteT = 1.1; pp.happyHopT = 0.55; }
+      else if (k.wobbleTimer > 0.65 && (pp.emoteT || 0) <= 0.1) { pp.emote = '❗'; pp.emoteT = 0.8; }
+      else if ((k.fidgetT || 0) > 0.35 && (pp.emoteT || 0) <= 0.1) { pp.emote = '🎵'; pp.emoteT = 0.9; }
       pp.prevX = pp.x; pp.prevY = pp.y;
       pp.x = damp(pp.x, tx, 5.4, dt);
       pp.y = damp(pp.y, ty, 5.4, dt);
@@ -693,8 +763,12 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       const pupWave = (pupSpd > 28 && !reducedMotion) ? Math.sin(pp.animT * Math.PI * 0.5) * 0.05 : 0;
       pp.sx = damp(pp.sx || 1, 1 + pupWave, 14, dt);
       pp.sy = damp(pp.sy || 1, 1 - pupWave, 14, dt);
-      if (pupSpd > 90 && !reducedMotion && Math.random() < 0.14) {
-        spawnParticles(pp.x + 20 - pp.facing * 12, pp.y + 32, 'rgba(231,211,176,0.75)', 1, 36);
+      if (pupSpd > 75 && !reducedMotion) {
+        pp.pawDustT = (pp.pawDustT || 0) - dt;
+        if (pp.pawDustT <= 0) {
+          pp.pawDustT = pupSpd > 160 ? 0.14 : 0.24;
+          spawnParticles(pp.x + 20 - pp.facing * 12, pp.y + 32, 'rgba(231,211,176,0.82)', 2, 42);
+        }
       }
     }
 
@@ -714,14 +788,14 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           const dx = kcx - pet.x, dy = kcy - pet.y;
           const d = Math.hypot(dx, dy);
           pet.facing = dx >= 0 ? 1 : -1;
-          const step = 620 * dt;
-          if (d <= step + 8) {
+          if ((pet.grabPopT || 0) > 0) pet.grabPopT = Math.max(0, pet.grabPopT - dt);
+          if (d <= 620 * dt + 8) {
             pet.x = kcx; pet.y = kcy;
             pet.target.x = kcx; pet.target.y = kcy;
-            pet.mode = 'orbit'; pet.target = null;
+            pet.mode = 'orbit'; pet.target = null; pet.bankAngle = 0;
           } else {
-            pet.x += (dx / d) * step;
-            pet.y += (dy / d) * step;
+            const sw = computeSwoopStep(pet.x, pet.y, kcx, kcy, 620, dt, state.time * 9, reducedMotion);
+            pet.x = sw.x; pet.y = sw.y; pet.bankAngle = sw.bankAngle;
             pet.target.x = pet.x; pet.target.y = pet.y;
           }
           if (Math.random() < 0.5) spawnParticles(pet.x, pet.y, '#fde047', 1, 50);
@@ -749,14 +823,13 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           const d = Math.hypot(dx, dy);
           pet.facing = dx >= 0 ? 1 : -1;
           if (d < 24) {
-            pet.mode = 'return';
+            pet.mode = 'return'; pet.grabPopT = 0.22;
             sfx.petZip();
             spawnParticles(best.x, best.y, '#facc15', 10, 120);
           } else {
-            const step = 540 * dt;
-            pet.x += (dx / d) * Math.min(step, d);
-            pet.y += (dy / d) * Math.min(step, d);
-            if (Math.random() < 0.35) spawnParticles(pet.x, pet.y, '#fef08a', 1, 40);
+            const sw = computeSwoopStep(pet.x, pet.y, best.x, best.y, 540, dt, state.time * 8.5, reducedMotion);
+            pet.x = sw.x; pet.y = sw.y; pet.bankAngle = sw.bankAngle;
+            if (Math.random() < 0.42) spawnParticles(pet.x, pet.y, '#fef08a', 1, 40);
           }
         } else {
           pet.mode = 'orbit'; pet.target = null;
@@ -777,11 +850,16 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       if (!state.scoutOwl) state.scoutOwl = { x: k.x + k.facing * 72, y: k.y - 28, prevX: k.x + k.facing * 72, prevY: k.y - 28, vx: 0, vy: 0, facing: k.facing };
       const ow = state.scoutOwl;
       ow.prevX = ow.x; ow.prevY = ow.y;
-      const tx = k.x + k.w / 2 + k.facing * 78;
-      const ty = k.y - 30 + (reducedMotion ? 0 : Math.sin(state.time * 5) * 8);
+      const fig8 = computeOwlFigure8(k.x + k.w / 2, k.y, k.facing, state.time, reducedMotion);
       ow.facing = k.facing;
-      ow.x = damp(ow.x, tx, 6.8, dt);
-      ow.y = damp(ow.y, ty, 6.8, dt);
+      ow.x = damp(ow.x, fig8.x, 6.8, dt);
+      ow.y = damp(ow.y, fig8.y, 6.8, dt);
+      if (!reducedMotion && Math.random() < 0.10) spawnParticles(ow.x, ow.y + 6, '#e879f9', 1, 28);
+      ow.sonarCd = Math.max(0, (ow.sonarCd || 0) - dt);
+      if (!reducedMotion && ow.sonarCd <= 0) {
+        ow.sonarCd = 1.4;
+        state.vfxRings.push({ x: ow.x, y: ow.y, r: 10, maxR: 72, color: '#67e8f9', life: 0.55, maxLife: 0.55 });
+      }
       ow.vx = (ow.x - ow.prevX) / Math.max(0.001, dt);
       ow.vy = (ow.y - ow.prevY) / Math.max(0.001, dt);
       if (!reducedMotion && Math.hypot(ow.vx, ow.vy) > 120 && Math.random() < 0.28) {

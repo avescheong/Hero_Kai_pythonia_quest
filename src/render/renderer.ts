@@ -85,7 +85,9 @@ export function renderFrame(rt: GameRuntime): void {
     // World Space
     ctx.save();
     ctx.scale(viewScale, viewScale);
-    ctx.translate(-state.camX, baseOffsetY - (state.camY || 0));
+    const shakeX = (!reducedMotion && (state.shakeT || 0) > 0) ? Math.sin(state.time * 75) * (state.shakeMag || 1.5) : 0;
+    const shakeY = (!reducedMotion && (state.shakeT || 0) > 0) ? Math.cos(state.time * 68) * (state.shakeMag || 1.5) : 0;
+    ctx.translate(-state.camX + shakeX, baseOffsetY - (state.camY || 0) + shakeY);
 
     // 16-Bit Wooden Picket Fences (Sprite Cell 3,1!)
     for (const p of state.platforms) {
@@ -1030,6 +1032,26 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill();
       }
     }
+    if (state.vfxRings && state.vfxRings.length > 0) {
+      ctx.save();
+      for (const rg of state.vfxRings) {
+        const a = Math.max(0, rg.life / rg.maxLife);
+        ctx.globalAlpha = a * 0.78;
+        ctx.strokeStyle = rg.color; ctx.lineWidth = 2.6 * a + 0.8;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (state.pup && state.pup.scoopTarget && !reducedMotion) {
+      const st = state.pup.scoopTarget;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)'; ctx.lineWidth = 2.2; ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(state.pup.x + 20, state.pup.y + 18);
+      ctx.quadraticCurveTo((state.pup.x + 20 + st.x) * 0.5, Math.min(state.pup.y, st.y) - 18, st.x, st.y);
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const pt of state.particles) {
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
@@ -1051,10 +1073,11 @@ export function renderFrame(rt: GameRuntime): void {
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(pet.x, pet.y + bob, 30, 0, Math.PI * 2); ctx.fill();
       const petSpd = Math.hypot(pet.vx || 0, pet.vy || 0);
       const oIdx = OTTER_SWIM_FRAMES[Math.floor(pet.animT || (state.time * 14)) % OTTER_SWIM_FRAMES.length];
-      const oTilt = reducedMotion ? 0 : Math.max(-0.28, Math.min(0.28, ((pet.vy || 0) * 0.00055) + ((pet.vx || 0) * pet.facing * 0.00018)));
+      const grabPop = (!reducedMotion && (pet.grabPopT || 0) > 0) ? Math.sin((pet.grabPopT / 0.22) * Math.PI) * 0.22 : 0;
+      const oTilt = reducedMotion ? 0 : (pet.bankAngle ?? Math.max(-0.28, Math.min(0.28, ((pet.vy || 0) * 0.00055) + ((pet.vx || 0) * pet.facing * 0.00018))));
       const oStretch = reducedMotion ? 0 : Math.min(0.14, petSpd * 0.00024);
       ctx.translate(pet.x, pet.y + bob);
-      ctx.scale(pet.facing * (1 + oStretch), 1 - oStretch * 0.45);
+      ctx.scale(pet.facing * (1 + oStretch + grabPop), 1 - oStretch * 0.45 + grabPop * 0.5);
       ctx.rotate(oTilt);
       if (!drawCell4x4(capyOtterAnimImg, oIdx, -28, -28, 56, 56) && power86Img.complete && power86Img.naturalWidth > 0) {
         const pr = POWER86_RECTS.pet;
@@ -1116,6 +1139,20 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.setLineDash([]);
         ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(cx, cy, 38 + Math.cos(state.time * 8) * 2.5, 0, Math.PI * 2); ctx.stroke();
+        if (!reducedMotion) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(233, 213, 255, 0.55)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+          let tethers = 0;
+          for (const c of state.coinsList) {
+            if (c.got || tethers >= 4) continue;
+            if (Math.hypot(c.x - cx, c.y - cy) < 240) {
+              ctx.beginPath(); ctx.moveTo(cx, cy);
+              ctx.quadraticCurveTo((cx + c.x) * 0.5, Math.min(cy, c.y) - 22, c.x, c.y);
+              ctx.stroke(); tethers++;
+            }
+          }
+          ctx.restore();
+        }
         for (let si = 0; si < 4; si++) {
           const sa = state.time * 3.4 + si * (Math.PI / 2);
           const sxp = cx + Math.cos(sa) * 48, syp = cy + Math.sin(sa) * 48;

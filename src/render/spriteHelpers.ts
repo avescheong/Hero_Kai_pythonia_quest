@@ -6,6 +6,7 @@ import {
 } from '../assets/manifest';
 import { HAT_SPECS } from '../save/kai2Codec';
 import { SURPRISE_META, TRICK_RECTS } from '../entities/powerDeck';
+import { findGroundShadow, computeToadstoolSpring } from './animJuice';
 import type { GameRuntime } from '../engine/runtime';
 
 export function createSpriteHelpers(rt: GameRuntime) {
@@ -238,9 +239,15 @@ export function createSpriteHelpers(rt: GameRuntime) {
 
     ctx.save();
     ctx.globalAlpha = alpha * (alpha === 1 && k.wobbleTimer > 0 && Math.floor(rt.state.time * 18) % 2 === 0 ? 0.58 : 1);
-    if (alpha === 1 && k.onGround) {
-      ctx.fillStyle = 'rgba(43,27,18,0.24)';
-      ctx.beginPath(); ctx.ellipse(x + k.w / 2, y + k.h - 1, activeMount ? 26 : 18, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (alpha === 1) {
+      const sh = k.onGround
+        ? { y: y + k.h - 1, scale: 1, alpha: 0.26 }
+        : findGroundShadow(x + k.w / 2, y + k.h, rt.getActivePlatforms(), 280);
+      if (sh) {
+        const baseRx = activeMount ? 26 : 18;
+        ctx.fillStyle = `rgba(43,27,18,${sh.alpha.toFixed(2)})`;
+        ctx.beginPath(); ctx.ellipse(x + k.w / 2, sh.y, baseRx * sh.scale, 5.5 * sh.scale, 0, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
     // --- 1. Ember the Baby Red Dragon (4-frame ping-pong wingbeat + 60 FPS lift surge) ---
@@ -273,6 +280,14 @@ export function createSpriteHelpers(rt: GameRuntime) {
       ctx.translate(x + k.w / 2, y + k.h + bounceY);
       ctx.scale(facing * sx, sy);
       ctx.rotate(gallopTilt);
+      if (alpha === 1 && !rt.reducedMotion && spd > 280) {
+        ctx.save(); ctx.strokeStyle = 'rgba(217, 249, 157, 0.65)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        for (let si = 0; si < 3; si++) {
+          const syL = -16 - si * 16;
+          ctx.beginPath(); ctx.moveTo(-36 - si * 6, syL); ctx.lineTo(-56 - si * 8, syL); ctx.stroke();
+        }
+        ctx.restore();
+      }
       if (alpha === 1) { ctx.shadowColor = 'rgba(132, 204, 22, 0.45)'; ctx.shadowBlur = 9; }
       if (drawCell4x4(capyOtterAnimImg, fIdx, -dh / 2, -dh + 10, dh, dh)) {
         // Iconic tiny green sprout leaf bobbing smoothly at 60 FPS on Capybara's brow
@@ -317,18 +332,22 @@ export function createSpriteHelpers(rt: GameRuntime) {
       return;
     }
 
-    // --- 4. Bouncy Toadstool (60 FPS continuous elastic spring squash & wobble) ---
+    // --- 4. Bouncy Toadstool (Velocity-coupled spring physics + escalating chain spore-halo) ---
     if (activeMount === 'toadstool' && power90Img.complete && power90Img.naturalWidth > 0) {
       const mr = POWER90_RECTS.toadstool;
       const dh = 88, dw = Math.round(dh * (mr.sw / mr.sh));
       const moving = k.onGround && spd > 20;
-      const sq = rt.reducedMotion ? 0 : Math.sin(k.toadPhase || 0) * (moving ? 0.10 : 0.055);
-      const tilt = rt.reducedMotion ? 0 : Math.cos(k.toadPhase || 0) * (moving ? 0.065 : 0.025);
-      const hopY = (!rt.reducedMotion && moving) ? -Math.abs(Math.sin((k.toadPhase || 0) * 0.5)) * 5 : 0;
-      ctx.translate(x + k.w / 2, y + k.h + hopY);
-      ctx.scale(facing * sx * (1 - sq), sy * (1 + sq));
-      ctx.rotate(tilt);
-      if (alpha === 1) { ctx.shadowColor = 'rgba(248, 113, 113, 0.55)'; ctx.shadowBlur = 10; }
+      const tk = computeToadstoolSpring(k.vy, k.onGround, moving, rt.state.toadChain || 0, k.toadPhase || 0, rt.reducedMotion);
+      ctx.translate(x + k.w / 2, y + k.h + tk.hopY);
+      if (alpha === 1) {
+        const tg = ctx.createRadialGradient(0, -34, 6, 0, -34, tk.haloRadius);
+        tg.addColorStop(0, `rgba(252, 165, 165, ${tk.haloAlpha.toFixed(2)})`);
+        tg.addColorStop(1, 'rgba(252, 165, 165, 0)');
+        ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, -34, tk.haloRadius, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.scale(facing * sx * tk.sx, sy * tk.sy);
+      ctx.rotate(tk.tilt);
+      if (alpha === 1) { ctx.shadowColor = 'rgba(248, 113, 113, 0.55)'; ctx.shadowBlur = 10 + (rt.state.toadChain || 0) * 3; }
       ctx.drawImage(power90Img, mr.sx, mr.sy, mr.sw, mr.sh, -dw / 2, -dh + 8, dw, dh);
       ctx.restore();
       return;
@@ -357,10 +376,13 @@ export function createSpriteHelpers(rt: GameRuntime) {
       sheet = kaiIdleImg; cellIdx = KAI_IDLE_FRAMES[Math.floor(k.animT) % KAI_IDLE_FRAMES.length];
     }
 
-    const microBob = (!rt.reducedMotion && k.onGround && spd > 20) ? Math.sin(k.animT * Math.PI * 0.25) * 0.02 : 0;
+    const idleBreath = (!rt.reducedMotion && k.onGround && spd <= 20) ? Math.sin(rt.state.time * 3.6) * 0.024 : 0;
+    const fidgetHop = (!rt.reducedMotion && (k.fidgetT || 0) > 0) ? -Math.sin((k.fidgetT / 0.45) * Math.PI) * 5.5 : 0;
+    const apexLift = (!rt.reducedMotion && !k.onGround && Math.abs(k.vy) < 95) ? 0.035 : 0;
+    const microBob = (!rt.reducedMotion && k.onGround && spd > 20) ? Math.sin(k.animT * Math.PI * 0.25) * 0.02 : idleBreath;
     const tiltDraw = rt.reducedMotion ? 0 : (k.tilt || 0) * facing;
-    ctx.translate(x + k.w / 2, y + k.h);
-    ctx.scale(facing * sx * (1 - microBob), sy * (1 + microBob));
+    ctx.translate(x + k.w / 2, y + k.h + fidgetHop);
+    ctx.scale(facing * sx * (1 - microBob - apexLift * 0.4), sy * (1 + microBob + apexLift));
     ctx.rotate(tiltDraw);
     const drawSize = 74;
     const hatIdx = rt.studentSave.hatIdx;
@@ -371,7 +393,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
     const hcw = canDrawHat ? hatsImg.naturalWidth / 2 : 0;
     const hch = canDrawHat ? hatsImg.naturalHeight / 2 : 0;
     const hx = canDrawHat ? (hSpec.dx - hSpec.size / 2) : 0;
-    const hy = canDrawHat ? (hSpec.dy + runBob + airLift) : 0;
+    const hy = canDrawHat ? (hSpec.dy + runBob + airLift + (rt.reducedMotion ? 0 : (k.hatLagY || 0))) : 0;
     const splitFrac = (canDrawHat && hSpec.backSplit) ? hSpec.backSplit : 0;
     if (canDrawHat && splitFrac > 0) {
       const srcSplit = Math.round(hch * splitFrac);
@@ -410,7 +432,8 @@ export function createSpriteHelpers(rt: GameRuntime) {
     else if ((pup.vy || 0) < -35) cellIdx = [1, 2][Math.floor(rt.state.time * 14) % 2];
     else if (moving) cellIdx = PUP_RUN_FRAMES[Math.floor(pAnim) % PUP_RUN_FRAMES.length];
     else cellIdx = PUP_IDLE_FRAMES[Math.floor(pAnim) % PUP_IDLE_FRAMES.length];
-    const hopY = (!rt.reducedMotion && moving) ? -Math.abs(Math.sin(pAnim * Math.PI * 0.5)) * 6 : 0;
+    const happyBounce = (!rt.reducedMotion && (pup.happyHopT || 0) > 0) ? -Math.abs(Math.sin((pup.happyHopT / 0.55) * Math.PI * 2)) * 9 : 0;
+    const hopY = ((!rt.reducedMotion && moving) ? -Math.abs(Math.sin(pAnim * Math.PI * 0.5)) * 6 : 0) + happyBounce;
     const breathe = (!rt.reducedMotion && !moving) ? Math.sin(rt.state.time * 5.2) * 0.032 : 0;
     const sx = (pup.sx || 1) * (1 - breathe * 0.6), sy = (pup.sy || 1) * (1 + breathe);
     const tilt = rt.reducedMotion ? 0 : (pup.tilt || 0) * pup.facing;
@@ -432,6 +455,14 @@ export function createSpriteHelpers(rt: GameRuntime) {
     }
     ctx.restore();
     // Show student's custom pup name tag!
+    if (pup.emote && (pup.emoteT || 0) > 0) {
+      const emLift = rt.reducedMotion ? 0 : (1 - Math.min(1, pup.emoteT)) * 8;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pup.emoteT * 2.2);
+      ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(pup.emote, 0, -76 + hopY * 0.6 - emLift);
+      ctx.restore();
+    }
     if (rt.studentSave.pupName) {
       ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(15,25,51,0.82)';
