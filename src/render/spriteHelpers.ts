@@ -8,6 +8,7 @@ import { HAT_SPECS } from '../save/kai2Codec';
 import { SURPRISE_META, TRICK_RECTS } from '../entities/powerDeck';
 import { findGroundShadow, computeToadstoolSpring } from './animJuice';
 import type { GameRuntime } from '../engine/runtime';
+import type { BadSpring, CrumbleCloud, PlatformState, PupEntity, RuntimeClimbable, RuntimeNpc, RuntimeSpring, RuntimeStall, SpriteRect } from '../types/game';
 
 export function createSpriteHelpers(rt: GameRuntime) {
   const { ctx, canvas } = rt;
@@ -29,12 +30,14 @@ export function createSpriteHelpers(rt: GameRuntime) {
     ctx.drawImage(img, col * cw, row * ch, cw, ch, dx, dy, dw, dh);
     return true;
   }
-  function getPowerSprite(kind: string): { img: HTMLImageElement; rect: any } | null {
-    if ((POWER86_RECTS as Record<string, any>)[kind]) return { img: power86Img, rect: (POWER86_RECTS as Record<string, any>)[kind] };
-    if ((POWER90_RECTS as Record<string, any>)[kind]) return { img: power90Img, rect: (POWER90_RECTS as Record<string, any>)[kind] };
+  function getPowerSprite(kind: string): { img: HTMLImageElement; rect: SpriteRect } | null {
+    const r86 = (POWER86_RECTS as Record<string, SpriteRect>)[kind];
+    if (r86) return { img: power86Img, rect: r86 };
+    const r90 = (POWER90_RECTS as Record<string, SpriteRect>)[kind];
+    if (r90) return { img: power90Img, rect: r90 };
     return null;
   }
-  function drawSkyPlatformSprite(p: any): void {
+  function drawSkyPlatformSprite(p: PlatformState): void {
     const idx = p.style === 'vine' ? 1 : (p.style === 'chain' || p.style === 'brass') ? 2 : (p.style === 'crystal' ? 3 : 0);
     const r = SKY_PLAT_RECTS[idx];
     ctx.save();
@@ -49,7 +52,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
     }
     ctx.restore();
   }
-  function drawCrumbleCloudSprite(cc: any): void {
+  function drawCrumbleCloudSprite(cc: CrumbleCloud): void {
     const r = TRICK_RECTS.cloud;
     const drawW = cc.w + 22;
     const drawH = Math.max(46, Math.round(drawW * (r.sh / r.sw) * 0.82));
@@ -90,7 +93,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
     }
     ctx.restore();
   }
-  function drawCheekySpringSprite(sp: any, baseYOffset?: number, drawW?: number): void {
+  function drawCheekySpringSprite(sp: RuntimeSpring | BadSpring, baseYOffset?: number, drawW?: number): void {
     const isSquashed = (sp.compressT || 0) > 0;
     const useExtras = isSquashed && extrasImg.complete && extrasImg.naturalWidth > 0;
     const r = useExtras ? EXTRA_RECTS.springSquash : TRICK_RECTS.spring;
@@ -113,7 +116,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
     }
     ctx.restore();
   }
-  function drawClimbableSprite(cl: any): void {
+  function drawClimbableSprite(cl: RuntimeClimbable): void {
     const h = Math.max(24, cl.botY - cl.topY);
     const isRope = cl.style === 'rope';
     const isThermal = cl.style === 'thermal';
@@ -124,11 +127,12 @@ export function createSpriteHelpers(rt: GameRuntime) {
     if (!img.complete || img.naturalWidth === 0) return;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(cl.x - 18, cl.topY - 6, cl.w + 36, h + 10);
+    const clW = cl.w ?? 26;
+    ctx.rect(cl.x - 18, cl.topY - 6, clW + 36, h + 10);
     ctx.clip();
-    const targetW = isThermal ? Math.max(cl.w + 18, 52) : (isRope ? 22 : (cIdx === 2 ? 26 : (cIdx === 1 ? 38 : 34)));
+    const targetW = isThermal ? Math.max(clW + 18, 52) : (isRope ? 22 : (cIdx === 2 ? 26 : (cIdx === 1 ? 38 : 34)));
     const tileH = Math.max(36, Math.round(targetW * (cr.sh / cr.sw)));
-    const drawX = Math.round(cl.x + (cl.w - targetW) / 2);
+    const drawX = Math.round(cl.x + (clW - targetW) / 2);
     ctx.shadowColor = isThermal ? 'rgba(56, 189, 248, 0.5)' : 'rgba(15, 23, 42, 0.35)';
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
@@ -165,7 +169,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
       c.fillText(fallbackEmoji || '🐾', cvs.width / 2, cvs.height / 2 + 1);
     }
   }
-  function drawStall(c: any): void {
+  function drawStall(c: RuntimeStall): void {
     const img = c.kind === 'forge' ? propForge : (c.kind === 'crystal' ? propCrystal : propStall);
     if (!img.complete || img.naturalWidth === 0) return;
     ctx.save(); ctx.translate(c.x, c.y);
@@ -177,11 +181,11 @@ export function createSpriteHelpers(rt: GameRuntime) {
     ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(sw * 0.5 - 38, -sh - 12, 76, 20, 5); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fef3c7'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(c.sign, sw * 0.5, -sh + 2);
+    ctx.fillText(c.sign || '', sw * 0.5, -sh + 2);
     ctx.restore();
   }
 
-  function drawNPC(npc: any, bloomed: boolean): void {
+  function drawNPC(npc: RuntimeNpc, bloomed: boolean): void {
     const near = Math.abs((rt.state.kai.x + 22) - npc.x) < 185;
     const ph = rt.state.time * 3.8 + npc.x * 0.05;
     const breathe = rt.reducedMotion ? 0 : (Math.sin(ph) * 0.032 + Math.sin(ph * 2.1) * 0.011);
@@ -210,7 +214,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
       ctx.fillText('💬 QUEST!', 0, qy + 13.5);
     }
     if (Math.abs((rt.state.kai.x + 22) - npc.x) < 185) {
-      const msg = bloomed ? npc.happyMsg : npc.quietMsg;
+      const msg = (bloomed ? npc.happyMsg : npc.quietMsg) || '';
       ctx.font = '800 11.5px sans-serif';
       const tw = ctx.measureText(msg).width + 20;
       const by = -targetH - 34;
@@ -422,7 +426,7 @@ export function createSpriteHelpers(rt: GameRuntime) {
     ctx.restore();
   }
 
-  function drawPup(pup: any): void {
+  function drawPup(pup: PupEntity): void {
     const pupSpd = Math.hypot(pup.vx || 0, pup.vy || 0);
     const moving = pupSpd > 28;
     const pAnim = pup.animT || (rt.state.time * 10);

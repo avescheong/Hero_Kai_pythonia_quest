@@ -3,6 +3,7 @@ import { SURPRISE_CYCLE } from '../worlds/act2Builder';
 import { HATS, HAT_SHORT } from '../save/kai2Codec';
 import { SURPRISE_META, formatTime, getMedal, getPowerDuration } from '../entities/powerDeck';
 import type { GameRuntime } from '../engine/runtime';
+import type { PetEventState, WorldDef } from '../types/game';
 
 export function attachUiModalsAndBoot(rt: GameRuntime): void {
   const { canvas } = rt;
@@ -14,12 +15,12 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
   const persistStudentSave = (silent?: boolean) => rt.persistStudentSave(silent);
   const encodeSaveCode = () => rt.encodeSaveCode();
   const decodeSaveCode = (code: string) => rt.decodeSaveCode(code);
-  const getActiveShrine = (w: any, idx: number) => rt.getActiveShrine(w, idx);
+  const getActiveShrine = (w: WorldDef, idx: number) => rt.getActiveShrine(w, idx);
   const initWorld = (idx: number) => rt.initWorld(idx);
   const getBloomPct = () => rt.getBloomPct();
   const addScore = (pts: number, x?: number | null, y?: number | null, label?: string) => rt.addScore(pts, x, y, label);
   const getMissingGateTasks = () => rt.getMissingGateTasks();
-  const startPetEvent = (ev: any) => rt.startPetEvent(ev);
+  const startPetEvent = (ev: PetEventState) => rt.startPetEvent(ev);
   const startPowerRoulette = (x: number, y: number) => rt.startPowerRoulette(x, y);
   const grantPowerUp = (kind: string, x?: number, y?: number) => rt.grantPowerUp(kind, x, y);
   const spawnParticles = (x: number, y: number, color: string, count?: number, speed?: number) => rt.spawnParticles(x, y, color, count, speed);
@@ -119,9 +120,9 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     const fillEl = byId('pg-progress-fill');
     const iconCvs = byId<HTMLCanvasElement>('pg-icon');
     if (!banner || !rt.state) return;
-    const ap = rt.state.activePower || {};
-    const mountOrder = ['ember', 'capy', 'golem', 'toadstool', 'stag'];
-    const helperOrder = ['pet', 'owl', 'starlight'];
+    const ap = rt.state.activePower;
+    const mountOrder = ['ember', 'capy', 'golem', 'toadstool', 'stag'] as const;
+    const helperOrder = ['pet', 'owl', 'starlight'] as const;
     const activeMount = mountOrder.find(k => (ap[k] || 0) > 0);
     const activeHelper = helperOrder.find(k => (ap[k] || 0) > 0);
     const primary = activeMount || activeHelper || null;
@@ -379,7 +380,7 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     if (rt.state) render();
   }
-  (window as any).__KAI_QA__ = {
+  window.__KAI_QA__ = {
     getState: () => rt.state,
     getWorlds: () => WORLDS,
     getBgm: () => bgm,

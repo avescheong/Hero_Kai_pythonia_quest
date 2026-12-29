@@ -113,7 +113,7 @@ export function renderFrame(rt: GameRuntime): void {
     drawPropCell(2, 2, 300, 412, 58, 58);
 
     // Canonical Chibi 2H NPCs
-    w.npcs.forEach((n: any) => drawNPC(n, bloom >= 50 || state.shrineSolved));
+    w.npcs.forEach((n) => drawNPC(n, bloom >= 50 || state.shrineSolved));
 
     // v8.5 World & Finish Climbables (drawn behind platform rims)
     for (const cl of (state.worldClimbables || [])) {
@@ -168,7 +168,7 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.restore();
       }
       const ug = ctx.createLinearGradient(0, u.y + u.h, 0, u.y);
-      ug.addColorStop(0, u.color); ug.addColorStop(1, 'rgba(255,255,255,0)');
+      ug.addColorStop(0, u.color || 'rgba(186,230,253,0.45)'); ug.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = ug; ctx.fillRect(u.x, u.y, u.w, u.h);
       ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
@@ -189,13 +189,14 @@ export function renderFrame(rt: GameRuntime): void {
     const drawnHubs = new Set();
     for (const p of state.platforms) {
       if (p.type === 'orbit') {
-        const key = `${p.cx},${p.cy}`;
+        const cx = p.cx ?? p.x, cy = p.cy ?? p.y;
+        const key = `${cx},${cy}`;
         ctx.strokeStyle = '#78350f'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(p.cx, p.cy); ctx.lineTo(p.x + p.w / 2, p.y + p.h / 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p.x + p.w / 2, p.y + p.h / 2); ctx.stroke();
         if (!drawnHubs.has(key)) {
           drawnHubs.add(key);
           ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(p.cx, p.cy, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
     }
@@ -228,7 +229,7 @@ export function renderFrame(rt: GameRuntime): void {
     for (const p of getActivePlatforms()) {
       if (p.type === 'bopRef') continue;
       if (p.type === 'tempCloud') {
-        const fade = p.life < 1 ? (reducedMotion ? 0.62 : (0.45 + 0.45 * Math.abs(Math.sin(state.time * 16)))) : 0.92;
+        const fade = (p.life ?? 1) < 1 ? (reducedMotion ? 0.62 : (0.45 + 0.45 * Math.abs(Math.sin(state.time * 16)))) : 0.92;
         ctx.save(); ctx.globalAlpha = fade;
         const cg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
         cg.addColorStop(0, '#f0f9ff'); cg.addColorStop(1, '#7dd3fc');
@@ -298,14 +299,15 @@ export function renderFrame(rt: GameRuntime): void {
           const drawH = Math.max(34, Math.round(drawW * (cr.sh / cr.sw)));
           ctx.shadowColor = 'rgba(15, 23, 42, 0.45)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
           ctx.translate(p.x + p.w / 2, p.y - 4);
-          if (p.dir < 0) ctx.scale(-1, 1);
+          const pDir = p.dir ?? 1;
+          if (pDir < 0) ctx.scale(-1, 1);
           ctx.drawImage(plats85Img, cr.sx, cr.sy, cr.sw, cr.sh, -drawW / 2, 0, drawW, drawH);
         }
         ctx.restore();
         if (!reducedMotion) {
           ctx.save();
           ctx.fillStyle = 'rgba(254, 240, 138, 0.78)';
-          const off = ((state.time * 54 * p.dir) % 28 + 28) % 28;
+          const off = ((state.time * 54 * (p.dir ?? 1)) % 28 + 28) % 28;
           for (let gx = p.x + 12 + off; gx < p.x + p.w - 12; gx += 28) {
             ctx.fillRect(gx, p.y + 3, 7, 2.5);
           }
@@ -437,19 +439,19 @@ export function renderFrame(rt: GameRuntime): void {
           }
           ctx.restore();
         };
-        if (sq.type === 'bell_relay') {
-          sq.targets.forEach((t: any, ti: number) => drawSkyBadge(t.x, t.y, '🔔', t.lit, sq.started && !t.lit ? `${Math.ceil(sq.timer)}s` : (t.lit ? 'DONE!' : `BELL ${ti + 1}`)));
-        } else if (sq.type === 'lantern_light') {
-          sq.targets.forEach((t: any) => drawSkyBadge(t.x, t.y, t.lit ? '🌟' : '🏮', t.lit, t.lit ? 'LIT!' : 'LIGHT'));
-        } else if (sq.type === 'ring_glide') {
-          sq.targets.forEach((t: any) => drawSkyBadge(t.x, t.y, '✨', t.lit, t.lit ? 'OK!' : 'GLIDE'));
+        if (sq.type === 'bell_relay' && sq.targets) {
+          sq.targets.forEach((t, ti) => drawSkyBadge(t.x, t.y, '🔔', Boolean(t.lit), sq.started && !t.lit ? `${Math.ceil(sq.timer ?? 0)}s` : (t.lit ? 'DONE!' : `BELL ${ti + 1}`)));
+        } else if (sq.type === 'lantern_light' && sq.targets) {
+          sq.targets.forEach((t) => drawSkyBadge(t.x, t.y, t.lit ? '🌟' : '🏮', Boolean(t.lit), t.lit ? 'LIT!' : 'LIGHT'));
+        } else if (sq.type === 'ring_glide' && sq.targets) {
+          sq.targets.forEach((t) => drawSkyBadge(t.x, t.y, '✨', Boolean(t.lit), t.lit ? 'OK!' : 'GLIDE'));
         } else if (sq.type === 'parcel_drop') {
-          if (!sq.carrying && !sq.done) drawSkyBadge(sq.pickup.x, sq.pickup.y, '📦', false, 'GRAB');
-          drawSkyBadge(sq.basket.x, sq.basket.y, '🧺', sq.done, sq.done ? 'SENT!' : (sq.carrying ? 'DROP!' : 'BASKET'));
-        } else if (sq.type === 'prism_puzzle' && !sq.done) {
+          if (!sq.carrying && !sq.done && sq.pickup) drawSkyBadge(sq.pickup.x, sq.pickup.y, '📦', false, 'GRAB');
+          if (sq.basket) drawSkyBadge(sq.basket.x, sq.basket.y, '🧺', Boolean(sq.done), sq.done ? 'SENT!' : (sq.carrying ? 'DROP!' : 'BASKET'));
+        } else if (sq.type === 'prism_puzzle' && !sq.done && sq.crown) {
           drawSkyBadge(sq.crown.x, sq.crown.y, '👑', false, 'SKY CROWN');
-        } else if (sq.type === 'oven_bell') {
-          drawSkyBadge(sq.bell.x, sq.bell.y, '🥐', sq.bell.lit, sq.bell.lit ? 'YUM!' : 'OVEN BELL');
+        } else if (sq.type === 'oven_bell' && sq.bell) {
+          drawSkyBadge(sq.bell.x, sq.bell.y, '🥐', Boolean(sq.bell.lit), sq.bell.lit ? 'YUM!' : 'OVEN BELL');
         }
       }
       // Render Cheeky Sky Springs (Spicy W4/W10) with bespoke 16-bit purple spring sprite!
@@ -581,7 +583,7 @@ export function renderFrame(rt: GameRuntime): void {
         }
       } else if (ev.active && ev.type === 'rescue') {
         for (const bp of ev.items) {
-          const yNow = bp.got ? bp.birdY : (bp.y + (reducedMotion ? 0 : Math.sin(state.time * 4 + bp.x) * 8));
+          const yNow = bp.got ? (bp.birdY ?? bp.y) : (bp.y + (reducedMotion ? 0 : Math.sin(state.time * 4 + bp.x) * 8));
           ctx.save(); ctx.translate(bp.x, yNow);
           if (bp.got) {
             ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -802,7 +804,7 @@ export function renderFrame(rt: GameRuntime): void {
     // 16-Bit Golden Star-Seeds (Sprite Cell 1,1!)
     // Draw Active NPC Mission Relics (High-Visibility Tall Emerald Sky-Beam + Label!)
     if (state.mission && state.mission.active && !state.mission.done) {
-      state.mission.items.forEach((it: any, idxM: number) => {
+      state.mission.items.forEach((it, idxM) => {
         if (it.got) return;
         const bob = reducedMotion ? 0 : Math.sin(state.time * 5 + it.x * 0.03) * 7;
         ctx.save();
@@ -990,7 +992,7 @@ export function renderFrame(rt: GameRuntime): void {
       for (let si = 0; si <= 18; si++) {
         const st = si / 18;
         const px = m.x0 + (m.x1 - m.x0) * st;
-        const py = m.y0 + (m.y1 - m.y0) * st - Math.sin(st * Math.PI) * m.arcH;
+        const py = m.y0 + (m.y1 - m.y0) * st - Math.sin(st * Math.PI) * (m.arcH ?? 0);
         if (si === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
@@ -1073,7 +1075,8 @@ export function renderFrame(rt: GameRuntime): void {
       ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(pet.x, pet.y + bob, 30, 0, Math.PI * 2); ctx.fill();
       const petSpd = Math.hypot(pet.vx || 0, pet.vy || 0);
       const oIdx = OTTER_SWIM_FRAMES[Math.floor(pet.animT || (state.time * 14)) % OTTER_SWIM_FRAMES.length];
-      const grabPop = (!reducedMotion && (pet.grabPopT || 0) > 0) ? Math.sin((pet.grabPopT / 0.22) * Math.PI) * 0.22 : 0;
+      const grabPopT = pet.grabPopT ?? 0;
+      const grabPop = (!reducedMotion && grabPopT > 0) ? Math.sin((grabPopT / 0.22) * Math.PI) * 0.22 : 0;
       const oTilt = reducedMotion ? 0 : (pet.bankAngle ?? Math.max(-0.28, Math.min(0.28, ((pet.vy || 0) * 0.00055) + ((pet.vx || 0) * pet.facing * 0.00018))));
       const oStretch = reducedMotion ? 0 : Math.min(0.14, petSpd * 0.00024);
       ctx.translate(pet.x, pet.y + bob);
@@ -1223,10 +1226,10 @@ export function renderFrame(rt: GameRuntime): void {
 
     // Screen-Space Quest Compass Arrow pointing to nearest off-screen Mission Relic!
     if (state.mission && state.mission.active && !state.mission.done) {
-      const rem = state.mission.items.filter((it: any) => !it.got);
+      const rem = state.mission.items.filter((it) => !it.got);
       if (rem.length > 0) {
         const kx = state.kai.x + state.kai.w / 2;
-        rem.sort((a: any, b: any) => Math.abs(a.x - kx) - Math.abs(b.x - kx));
+        rem.sort((a, b) => Math.abs(a.x - kx) - Math.abs(b.x - kx));
         const target = rem[0];
         const dprC = window.devicePixelRatio || 1;
         const vw = canvas.width / dprC, vh = canvas.height / dprC;

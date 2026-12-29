@@ -189,8 +189,8 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       const { started, modalOpen, state } = getSnap();
       if (!started || !state || state.won) return 'pause';
       if (modalOpen) return 'duck';
-      const ap = state.activePower || {};
-      if ((state.kai && (state.kai.onMount || state.kai.onBoat)) || ap.ember > 0 || ap.capy > 0 || ap.golem > 0 || ap.toadstool > 0 || ap.stag > 0 || (state.petEvent && state.petEvent.active && !state.petEvent.done)) return 'ride';
+      const ap = state.activePower;
+      if ((state.kai && (state.kai.onMount || state.kai.onBoat)) || (ap && (ap.ember > 0 || ap.capy > 0 || ap.golem > 0 || ap.toadstool > 0 || ap.stag > 0)) || (state.petEvent && state.petEvent.active && !state.petEvent.done)) return 'ride';
       if (state.flagPrank && (state.flagPrank.dodgesDone || 0) > 0 && (state.flagPrank.runsLeft || 0) > 0) return 'chase';
       return 'adventure';
     }
@@ -212,8 +212,9 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
             try {
               const p = trackEl.play();
               if (p && typeof p.catch === 'function') {
-                p.catch((err: any) => {
-                  if (err && err.name !== 'NotAllowedError' && err.name !== 'AbortError') useFallback = true;
+                p.catch((err: unknown) => {
+                  const name = err instanceof Error ? err.name : '';
+                  if (name !== 'NotAllowedError' && name !== 'AbortError') useFallback = true;
                 });
               }
             } catch (_) {}

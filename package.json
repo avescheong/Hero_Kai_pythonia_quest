@@ -10,7 +10,8 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "python3 scripts/verify_studio.py"
+    "verify": "python3 scripts/verify_studio.py",
+    "qa:e2e": "python3 scripts/qa_e2e.py"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

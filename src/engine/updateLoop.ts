@@ -70,16 +70,16 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
     if (state.toadWindow > 0) state.toadWindow = Math.max(0, state.toadWindow - dt);
     if (state.gateBounceCd > 0) state.gateBounceCd = Math.max(0, state.gateBounceCd - dt);
     if (state.tempClouds.length > 0) {
-      state.tempClouds.forEach((tc: any) => { tc.life -= dt; });
-      state.tempClouds = state.tempClouds.filter((tc: any) => tc.life > 0);
+      state.tempClouds.forEach((tc) => { tc.life -= dt; });
+      state.tempClouds = state.tempClouds.filter((tc) => tc.life > 0);
     }
     if (state.stompWaves.length > 0) {
-      state.stompWaves.forEach((sw: any) => { sw.r += 340 * dt; sw.life -= dt; });
-      state.stompWaves = state.stompWaves.filter((sw: any) => sw.life > 0);
+      state.stompWaves.forEach((sw) => { sw.r += 340 * dt; sw.life -= dt; });
+      state.stompWaves = state.stompWaves.filter((sw) => sw.life > 0);
     }
     if (state.vfxRings && state.vfxRings.length > 0) {
-      state.vfxRings.forEach((rg: any) => { rg.r += ((rg.maxR - rg.r) * 8 + 90) * dt; rg.life -= dt; });
-      state.vfxRings = state.vfxRings.filter((rg: any) => rg.life > 0);
+      state.vfxRings.forEach((rg) => { rg.r += ((rg.maxR - rg.r) * 8 + 90) * dt; rg.life -= dt; });
+      state.vfxRings = state.vfxRings.filter((rg) => rg.life > 0);
     }
     if (state.vfxRings && state.vfxRings.length > 24) state.vfxRings.splice(0, state.vfxRings.length - 24);
     if (state.shakeT > 0) state.shakeT = Math.max(0, state.shakeT - dt);
@@ -113,7 +113,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
         }
         if (rl.timer <= 0) {
           rl.done = true;
-          rl.idx = SURPRISE_CYCLE.indexOf(rl.targetKind);
+          rl.idx = SURPRISE_CYCLE.indexOf(rl.targetKind as (typeof SURPRISE_CYCLE)[number]);
           if (rl.idx < 0) rl.idx = 0;
           rl.flashT = 0.78;
           sfx.rouletteWin();
@@ -135,18 +135,19 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     // Update Moving Platforms & Dough Bounce Frames
     for (const p of state.platforms) {
-      if (p.bounceT > 0) p.bounceT = Math.max(0, p.bounceT - dt);
+      if ((p.bounceT ?? 0) > 0) p.bounceT = Math.max(0, (p.bounceT ?? 0) - dt);
       if (state.tricks && state.tricks.crumble.length > 0 && p.type === 'float' &&
-          state.tricks.crumble.some((cc: any) => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x)) continue;
+          state.tricks.crumble.some((cc) => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x)) continue;
       p.prevX = p.x; p.prevY = p.y;
       if (p.type === 'moving') {
-        const t = (Math.sin(state.time * p.spd) + 1) * 0.5;
-        p.x = p.ax + (p.bx - p.ax) * t;
-        p.y = p.ay + (p.by - p.ay) * t;
+        const spd = p.spd ?? 1, ax = p.ax ?? p.x, bx = p.bx ?? p.x, ay = p.ay ?? p.y, by = p.by ?? p.y;
+        const t = (Math.sin(state.time * spd) + 1) * 0.5;
+        p.x = ax + (bx - ax) * t;
+        p.y = ay + (by - ay) * t;
       } else if (p.type === 'orbit') {
-        const a = p.ang + state.time * p.spd;
-        p.x = p.cx + Math.cos(a) * p.rx - p.w / 2;
-        p.y = p.cy + Math.sin(a) * p.ry - p.h / 2;
+        const a = (p.ang ?? 0) + state.time * (p.spd ?? 1);
+        p.x = (p.cx ?? p.x) + Math.cos(a) * (p.rx ?? 0) - p.w / 2;
+        p.y = (p.cy ?? p.y) + Math.sin(a) * (p.ry ?? 0) - p.h / 2;
       }
     }
 
@@ -156,12 +157,13 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
     // Animated Bridge Reveal
     if (state.shrineSolved && state.bridgeReveal < 2) {
       state.bridgeReveal += dt;
-      const expected = Math.min(state.w.bridgeBlocks.length, Math.floor(state.bridgeReveal / 0.26) + 1);
+      const bBlocks = state.w.bridgeBlocks ?? [];
+      const expected = Math.min(bBlocks.length, Math.floor(state.bridgeReveal / 0.26) + 1);
       while (state.bridgePoppedCount < expected) {
-        const b = state.w.bridgeBlocks[state.bridgePoppedCount];
+        const b = bBlocks[state.bridgePoppedCount];
         sfx.stack(state.bridgePoppedCount);
         spawnParticles(b.x + b.w / 2, b.y + 12, '#f7c852', 14, 160);
-        addFloatText(b.x + b.w / 2, b.y - 10, b.label, '#fef08a');
+        addFloatText(b.x + b.w / 2, b.y - 10, b.label || '', '#fef08a');
         state.bridgePoppedCount++;
       }
     }
@@ -215,7 +217,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
     let onClimbable = null;
     if (k.climbCd <= 0 && !k.onMount && !k.onZip && !k.onBoat) {
       for (const cl of allClimbables) {
-        if (k.x + k.w > cl.x - 10 && k.x < cl.x + cl.w + 10 && k.y + k.h >= cl.topY - 8 && k.y <= cl.botY + 8) {
+        if (k.x + k.w > cl.x - 10 && k.x < cl.x + (cl.w ?? 26) + 10 && k.y + k.h >= cl.topY - 8 && k.y <= cl.botY + 8) {
           onClimbable = cl; break;
         }
       }
@@ -237,7 +239,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       k.vx *= 0.72;
       // Gently center onto climbable if no horizontal steering
       if (!keys.left && !keys.right) {
-        const targetX = onClimbable.x + onClimbable.w / 2 - k.w / 2;
+        const targetX = onClimbable.x + (onClimbable.w ?? 26) / 2 - k.w / 2;
         k.x += (targetX - k.x) * Math.min(1, dt * 10);
       }
       if (k.y + k.h <= onClimbable.topY + 12) {
@@ -318,8 +320,8 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           state.combo = 0;
           if (apU.emberGlide > 0) { apU.emberGlide = 0; updatePowerBar(); }
           if (apU.golem <= 0 && p.type === 'crumbleRef' && p.cc && !p.cc.triggered) { p.cc.triggered = true; p.cc.timer = 0.42; }
-          if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - p.prevX); }
-          if (p.type === 'conveyor') { k.x += p.dir * p.speed * dt; }
+          if (p.type === 'moving' || p.type === 'orbit') { k.x += (p.x - (p.prevX ?? p.x)); }
+          if (p.type === 'conveyor') { k.x += (p.dir ?? 1) * (p.speed ?? 0) * dt; }
           k.x = Math.max(8, Math.min(state.w.worldW - k.w - 8, k.x));
           if (!wasGround) {
             const sq = computeLandingSquash(prevVyLand, reducedMotion);
@@ -489,28 +491,28 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           spawnParticles(cx, cy, '#fde047', 28, 220);
           showToast(msg, 3000);
         };
-        if (sq.type === 'bell_relay') {
+        if (sq.type === 'bell_relay' && sq.targets) {
           if (sq.started) {
-            sq.timer -= dt;
+            sq.timer = (sq.timer ?? 0) - dt;
             if (sq.timer <= 0) {
               sq.started = false; sq.timer = 0;
-              sq.targets.forEach((t: any) => { t.lit = false; });
+              sq.targets.forEach((t) => { t.lit = false; });
               showToast('🔔 Sky Bell Relay reset — climb up & try again!', 2000);
             }
           }
           for (const t of sq.targets) {
-            if (t.ringT > 0) t.ringT = Math.max(0, t.ringT - dt * 2);
+            if ((t.ringT ?? 0) > 0) t.ringT = Math.max(0, (t.ringT ?? 0) - dt * 2);
             if (!t.lit && Math.hypot(kcx - t.x, kcy - t.y) < 38) {
               t.lit = true; t.ringT = 1; sfx.star();
-              if (!sq.started) { sq.started = true; sq.timer = sq.maxTime; }
+              if (!sq.started) { sq.started = true; sq.timer = sq.maxTime ?? 10; }
               spawnParticles(t.x, t.y, '#fde047', 16, 170);
               addFloatText(t.x, t.y - 20, '🔔 DING!', '#fef08a');
             }
           }
-          if (sq.targets.every((t: any) => t.lit)) {
+          if (sq.targets.every((t) => t.lit)) {
             finishSkyQuest(kcx, kcy, `⭐ ${sq.title} Complete! +10 🪙 & Sky Star!`);
           }
-        } else if (sq.type === 'lantern_light' || sq.type === 'ring_glide') {
+        } else if ((sq.type === 'lantern_light' || sq.type === 'ring_glide') && sq.targets) {
           for (const t of sq.targets) {
             if (!t.lit && Math.hypot(kcx - t.x, kcy - t.y) < 38) {
               t.lit = true; sfx.coin();
@@ -518,23 +520,23 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
               addFloatText(t.x, t.y - 18, sq.type === 'lantern_light' ? '🏮 LIT!' : '✨ WHOOSH!', '#fef08a');
             }
           }
-          if (sq.targets.every((t: any) => t.lit)) {
+          if (sq.targets.every((t) => t.lit)) {
             finishSkyQuest(kcx, kcy, `⭐ ${sq.title} Complete! +10 🪙 & Sky Star!`);
           }
         } else if (sq.type === 'parcel_drop') {
-          if (!sq.carrying && Math.hypot(kcx - sq.pickup.x, kcy - sq.pickup.y) < 38) {
+          if (!sq.carrying && sq.pickup && Math.hypot(kcx - sq.pickup.x, kcy - sq.pickup.y) < 38) {
             sq.carrying = true; sfx.coin();
             addFloatText(sq.pickup.x, sq.pickup.y - 18, '📦 GOT PARCEL!', '#fde047');
             showToast('📦 Sky Parcel picked up! Deliver it to the Roof Basket!', 2400);
-          } else if (sq.carrying && Math.hypot(kcx - sq.basket.x, kcy - sq.basket.y) < 42) {
+          } else if (sq.carrying && sq.basket && Math.hypot(kcx - sq.basket.x, kcy - sq.basket.y) < 42) {
             finishSkyQuest(sq.basket.x, sq.basket.y, `⭐ ${sq.title} Delivered! +10 🪙 & Sky Star!`);
           }
-        } else if (sq.type === 'prism_puzzle') {
+        } else if (sq.type === 'prism_puzzle' && sq.crown) {
           if (Math.hypot(kcx - sq.crown.x, kcy - sq.crown.y) < 38) {
             finishSkyQuest(sq.crown.x, sq.crown.y, `⭐ ${sq.title} Claimed! +10 🪙 & Sky Star!`);
           }
-        } else if (sq.type === 'oven_bell') {
-          if (sq.bell.ringT > 0) sq.bell.ringT = Math.max(0, sq.bell.ringT - dt * 2);
+        } else if (sq.type === 'oven_bell' && sq.bell) {
+          if ((sq.bell.ringT ?? 0) > 0) sq.bell.ringT = Math.max(0, (sq.bell.ringT ?? 0) - dt * 2);
           if (!sq.bell.lit && Math.hypot(kcx - sq.bell.x, kcy - sq.bell.y) < 40) {
             sq.bell.lit = true; sq.bell.ringT = 1;
             finishSkyQuest(sq.bell.x, sq.bell.y, `⭐ ${sq.title} Rung! +10 🪙 & Sky Star!`);
@@ -574,7 +576,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       if (!bl.lit && Math.hypot((k.x + k.w / 2) - bl.x, (k.y + k.h / 2) - bl.y) < 38) {
         bl.lit = true; bl.ringT = 1; sfx.star();
         spawnParticles(bl.x, bl.y, '#fde047', 20, 190);
-        const litCount = state.bells.filter((b: any) => b.lit).length;
+        const litCount = state.bells.filter((b) => b.lit).length;
         addFloatText(bl.x, bl.y - 24, `🔔 HARMONY BELL ${litCount}/${state.bells.length}!`, '#fef08a');
         showToast(`🔔 Harmony Bell ${litCount}/${state.bells.length} calmed the Bug King's static!`, 2200);
       }
@@ -801,7 +803,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           const dx = kcx - pet.x, dy = kcy - pet.y;
           const d = Math.hypot(dx, dy);
           pet.facing = dx >= 0 ? 1 : -1;
-          if ((pet.grabPopT || 0) > 0) pet.grabPopT = Math.max(0, pet.grabPopT - dt);
+          if ((pet.grabPopT ?? 0) > 0) pet.grabPopT = Math.max(0, (pet.grabPopT ?? 0) - dt);
           if (d <= 620 * dt + 8) {
             pet.x = kcx; pet.y = kcy;
             pet.target.x = kcx; pet.target.y = kcy;
@@ -815,21 +817,19 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
         }
       } else {
         // Scan uncollected collectibles within 240px radius of Kai
-        let best: any = null, bestD = 240;
-        const scan = (arr: any[]) => {
+        type CollectibleTarget = { x: number; y: number; got?: boolean };
+        let best: CollectibleTarget | null = null, bestD = 240;
+        const lists: CollectibleTarget[][] = [state.orbsList, state.starsList, state.rainbowCoins, state.coinsList];
+        if (state.mission && state.mission.active && !state.mission.done) lists.push(state.mission.items);
+        if (state.bonusRush && state.bonusRush.active) lists.push(state.bonusRush.coins);
+        if (state.petEvent && state.petEvent.active && state.petEvent.type === 'parade') lists.push(state.petEvent.items);
+        for (const arr of lists) {
           for (const it of arr) {
             if (it.got) continue;
             const d = Math.hypot(it.x - kcx, it.y - kcy);
             if (d <= bestD) { bestD = d; best = it; }
           }
-        };
-        scan(state.orbsList);
-        scan(state.starsList);
-        if (state.mission && state.mission.active && !state.mission.done) scan(state.mission.items);
-        if (state.bonusRush && state.bonusRush.active) scan(state.bonusRush.coins);
-        scan(state.rainbowCoins);
-        if (state.petEvent && state.petEvent.active && state.petEvent.type === 'parade') scan(state.petEvent.items);
-        scan(state.coinsList);
+        }
         if (best) {
           pet.mode = 'fetch'; pet.target = best;
           const dx = best.x - pet.x, dy = best.y - pet.y;
@@ -950,7 +950,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           }
         } else if (ev.type === 'rescue') {
           for (const bp of ev.items) {
-            if (bp.got) { bp.birdY -= 72 * dt; continue; }
+            if (bp.got) { bp.birdY = (bp.birdY ?? bp.y) - 72 * dt; continue; }
             if (Math.hypot((k.x + k.w / 2) - bp.x, (k.y + k.h / 2) - bp.y) < 46) {
               bp.got = true; bp.birdY = bp.y; ev.got++;
               sfx.bounce(ev.got); spawnParticles(bp.x, bp.y, '#7dd3fc', 20, 185);
@@ -1142,11 +1142,11 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       if (m.riding) {
         const spdMul = (keys.right ? 1.45 : (keys.left ? 0.55 : 1.0)) * (m.burstT > 0 ? 1.65 : 1.0);
         if (k.dashTimer > 0 && m.burstT <= 0) { m.burstT = 0.45; sfx.dragonWhoosh(); spawnParticles(m.x, m.y + 10, '#fde047', 16, 170); }
-        m.t = Math.min(1, m.t + dt * m.speed * spdMul);
+        m.t = Math.min(1, m.t + dt * (m.speed ?? 0.22) * spdMul);
         const targetLift = keys.up ? -34 : 0;
         m.liftY += (targetLift - m.liftY) * Math.min(1, dt * 7);
         m.x = m.x0 + (m.x1 - m.x0) * m.t;
-        m.y = m.y0 + (m.y1 - m.y0) * m.t - Math.sin(m.t * Math.PI) * m.arcH + m.liftY;
+        m.y = m.y0 + (m.y1 - m.y0) * m.t - Math.sin(m.t * Math.PI) * (m.arcH ?? 0) + m.liftY;
         k.x = m.x - k.w / 2;
         k.y = m.y - k.h + 10;
         k.vx = 0; k.vy = 0; k.onGround = false; k.facing = 1;
@@ -1161,7 +1161,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
         if (m.returning) {
           m.t = Math.max(0, m.t - dt * 0.42);
           m.x = m.x0 + (m.x1 - m.x0) * m.t;
-          m.y = m.y0 + (m.y1 - m.y0) * m.t - Math.sin(m.t * Math.PI) * (m.arcH * 0.6);
+          m.y = m.y0 + (m.y1 - m.y0) * m.t - Math.sin(m.t * Math.PI) * ((m.arcH ?? 0) * 0.6);
           if (m.t <= 0) m.returning = false;
         } else {
           m.x = m.x0;
@@ -1187,7 +1187,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
           b.burstT = 0.45; sfx.boatSplash();
           spawnParticles(b.x - 42, b.y + 4, '#67e8f9', 16, 170);
         }
-        b.t = Math.min(1, b.t + dt * b.speed * spdMul);
+        b.t = Math.min(1, b.t + dt * (b.speed ?? 0.16) * spdMul);
         b.x = b.x0 + (b.x1 - b.x0) * b.t;
         k.x = b.x - k.w / 2 - 4;
         k.y = b.y + bob - k.h - 6;
@@ -1252,7 +1252,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       if (sp.compressT > 0) sp.compressT = Math.max(0, sp.compressT - dt);
     }
     for (const bs of ((state.tricks && state.tricks.badSprings) || [])) {
-      if (bs.compressT > 0) bs.compressT = Math.max(0, bs.compressT - dt);
+      if ((bs.compressT ?? 0) > 0) bs.compressT = Math.max(0, (bs.compressT ?? 0) - dt);
     }
 
     // Goal Flag -> 3-Dodge Random Runaway Flag Prank (All Modes!) then World Clear!
@@ -1298,12 +1298,12 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       const maxX = state.w.finishMaxX || (state.w.worldW - 65);
       // Use this world's bespoke validated finish-arena nodes + random runway offsets!
       const nodes = state.w.finishNodes || [];
-      const candidates = nodes.map((n: any) => ({ x: Math.max(minX, Math.min(maxX, n.x)), y: n.y }));
+      const candidates = nodes.map((n) => ({ x: Math.max(minX, Math.min(maxX, n.x)), y: n.y }));
       const randGroundX = Math.round(minX + Math.random() * Math.max(40, maxX - minX));
       candidates.push({ x: randGroundX, y: gY });
       // Filter spots at least 115px away from both current flag & Kai, preferring spots further along on dodge 1 & 2
-      const farEnough = candidates.filter((c: any) => Math.hypot(c.x - fp.x, c.y - fp.y) >= 115 && Math.hypot(c.x - (k.x + k.w / 2), c.y - k.y) >= 105);
-      const further = farEnough.filter((c: any) => c.x > fp.x + 55);
+      const farEnough = candidates.filter((c) => Math.hypot(c.x - fp.x, c.y - fp.y) >= 115 && Math.hypot(c.x - (k.x + k.w / 2), c.y - k.y) >= 105);
+      const further = farEnough.filter((c) => c.x > fp.x + 55);
       const pool = (fp.dodgesDone <= 2 && further.length > 0) ? further : (farEnough.length > 0 ? farEnough : candidates);
       const pick = pool[Math.floor(Math.random() * pool.length)];
       fp.toX = pick.x;
@@ -1363,13 +1363,13 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
       document.getElementById('win-modal')!.classList.add('open');
     }
 
-    state.sproutedFlowers.forEach((f: any) => { f.s = Math.min(1, f.s + dt * 3.5); });
-    state.floatingTexts.forEach((ft: any) => { ft.y -= 34 * dt; ft.life -= dt; });
-    state.floatingTexts = state.floatingTexts.filter((ft: any) => ft.life > 0);
-    state.particles.forEach((pt: any) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt; });
-    state.particles = state.particles.filter((pt: any) => pt.life > 0);
-    state.afterimages.forEach((a: any) => a.alpha -= dt * 3.5);
-    state.afterimages = state.afterimages.filter((a: any) => a.alpha > 0);
+    state.sproutedFlowers.forEach((f) => { f.s = Math.min(1, f.s + dt * 3.5); });
+    state.floatingTexts.forEach((ft) => { ft.y -= 34 * dt; ft.life -= dt; });
+    state.floatingTexts = state.floatingTexts.filter((ft) => ft.life > 0);
+    state.particles.forEach((pt) => { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320 * dt; pt.life -= dt; });
+    state.particles = state.particles.filter((pt) => pt.life > 0);
+    state.afterimages.forEach((a) => { a.alpha -= dt * 3.5; });
+    state.afterimages = state.afterimages.filter((a) => a.alpha > 0);
 
     const dprCam = window.devicePixelRatio || 1;
     const viewW = canvas.width / dprCam;

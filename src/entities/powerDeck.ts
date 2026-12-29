@@ -1,4 +1,4 @@
-import type { PowerId, SpriteRect, WorldDef } from '../types/game';
+import type { ActivePowers, PowerId, SpriteRect, WorldDef } from '../types/game';
 import { SURPRISE_CYCLE } from '../worlds/act2Builder';
 
 export interface SurprisePowerMeta {
@@ -62,7 +62,7 @@ export function getPowerDuration(kind: string, worldIdx: number): number {
   return worldIdx === 0 ? Math.round(base * 1.6) : base;
 }
 
-export function clearMounts(ap: Record<string, number>): void {
+export function clearMounts(ap: Partial<ActivePowers> | Record<string, number>): void {
   ap.ember = 0;
   ap.emberGlide = 0;
   ap.capy = 0;

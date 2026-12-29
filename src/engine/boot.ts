@@ -61,7 +61,7 @@ export function bootPythoniaQuest(): void {
     worldIdx: rt.worldIdx,
     state: rt.state
   }));
-  (window as any).__HK_BGM = rt.audio.bgm;
+  window.__HK_BGM = rt.audio.bgm;
 
   rt.loadStudentSave = () => {
     rt.studentSave = loadStudentSaveFromStorage(rt.studentSave);

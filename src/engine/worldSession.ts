@@ -5,6 +5,7 @@ import { SURPRISE_CYCLE } from '../worlds/act2Builder';
 import { SURPRISE_META, clearMounts, getPowerDuration } from '../entities/powerDeck';
 import { HAT_SHORT } from '../save/kai2Codec';
 import type { GameRuntime } from './runtime';
+import type { PetEventState, PowerId, WorldDef } from '../types/game';
 
 export function attachWorldSession(rt: GameRuntime): void {
   const WORLDS = rt.worlds;
@@ -14,7 +15,7 @@ export function attachWorldSession(rt: GameRuntime): void {
   const updateHud = () => rt.updateHud();
   const updatePowerBar = () => rt.updatePowerBar();
   const updatePetGuideBanner = () => rt.updatePetGuideBanner();
-  const getActiveShrine = (w: any, idx: number) => rt.getActiveShrine(w, idx);
+  const getActiveShrine = (w: WorldDef, idx: number) => rt.getActiveShrine(w, idx);
   const getBloomPct = () => {
     const total = rt.state.orbsList.length + rt.state.puffs.length + 2;
     const done = rt.state.orbsGot + rt.state.puffsHealed + (rt.state.shrineSolved ? 2 : 0);
@@ -65,7 +66,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       toadChain: 0,
       toadWindow: 0,
       gateBounceCd: 0,
-      powerRings: (w.powerRings || []).map((r: any) => ({ ...r, got: false })),
+      powerRings: (w.powerRings || []).map(r => ({ ...r, got: false })),
       powerups: (w.powerups || []).map(p => ({ ...p, got: false })),
       combo: 0, shrineSolved: false, bridgeReveal: 0, bridgePoppedCount: 0,
       mistAlpha: w.misty ? 0.16 : 0,
@@ -74,19 +75,19 @@ export function attachWorldSession(rt: GameRuntime): void {
       pup: w.hasPup ? { x: 24, y: 430, prevX: 24, prevY: 430, vx: 0, vy: 0, sx: 1, sy: 1, tilt: 0, animT: 0, facing: 1, hopT: 0, emote: '', emoteT: 0, scoopTarget: null, pawDustT: 0, happyHopT: 0 } : null,
       platforms: [...w.platforms.map(p => ({ ...p, prevX: p.x, prevY: p.y })), ...(_skyPack.skyPlatforms || []).map(p => ({ ...p, prevX: p.x, prevY: p.y }))],
       bopBlocks: w.bopBlocks.map(b => ({ ...b, w: 42, h: 42, used: false, bumpY: 0 })),
-      springs: [...(w.springs || []).map(s => ({ ...s, bounceT: 0, compressT: 0 })), ...(w.finishSprings || []).map((s: any) => ({ ...s, bounceT: 0, compressT: 0 }))],
+      springs: [...(w.springs || []).map(s => ({ ...s, bounceT: 0, compressT: 0 })), ...(w.finishSprings || []).map(s => ({ ...s, bounceT: 0, compressT: 0 }))],
       worldClimbables: [...(w.worldClimbables || []), ...(w.finishClimbables || [])],
       ziplines: [...(w.worldZiplines || []), ...(w.finishZiplines || [])].map(z => ({ ...z, t: 0, active: false, cd: 0 })),
-      skyMounts: (w.worldMounts || []).map((m: any) => ({ ...m, t: 0, x: m.x0, y: m.y0, riding: false, returning: false, cd: 0, liftY: 0, burstT: 0 })),
-      waterBoats: (w.worldBoats || []).map((b: any) => ({ ...b, t: 0, x: b.x0, y: b.y, riding: false, returning: false, cd: 0, burstT: 0 })),
-      chests: (w.chests || []).map((c: any) => ({ ...c, open: false })),
+      skyMounts: (w.worldMounts || []).map(m => ({ ...m, t: 0, x: m.x0, y: m.y0, riding: false, returning: false, cd: 0, liftY: 0, burstT: 0 })),
+      waterBoats: (w.worldBoats || []).map(b => ({ ...b, t: 0, x: b.x0, y: b.y, riding: false, returning: false, cd: 0, burstT: 0 })),
+      chests: (w.chests || []).map(c => ({ ...c, open: false })),
       phaseBlue: true,
-      prismSwitches: [...(w.prismSwitches || []).map((s: any) => ({ ...s, cd: 0 })), ...(_skyPack.skyPrism ? [_skyPack.skyPrism] : [])],
-      updrafts: [...(w.updrafts || []).map((u: any) => ({ ...u })), ...(w.finishUpdrafts || []).map((u: any) => ({ ...u })), ...(_skyPack.skyUpdrafts || [])],
-      plates: (w.plates || []).map((pl: any) => ({ ...pl, lit: false })),
-      bells: (w.bells || []).map((bl: any) => ({ ...bl, lit: false, ringT: 0 })),
+      prismSwitches: [...(w.prismSwitches || []).map(s => ({ ...s, cd: 0 })), ...(_skyPack.skyPrism ? [_skyPack.skyPrism] : [])],
+      updrafts: [...(w.updrafts || []).map(u => ({ ...u })), ...(w.finishUpdrafts || []).map(u => ({ ...u })), ...(_skyPack.skyUpdrafts || [])],
+      plates: (w.plates || []).map(pl => ({ ...pl, lit: false })),
+      bells: (w.bells || []).map(bl => ({ ...bl, lit: false, ringT: 0 })),
       puffs: w.puffs.map(p => ({ x: p.x, y: p.y, vx: 66, minX: p.minX, maxX: p.maxX, healed: false, transformT: 0, birdY: p.y, animT: Math.random() * 10 })),
-      orbsList: w.orbs.map((o: any) => ({ x: o.x, y: o.y, got: false })),
+      orbsList: w.orbs.map(o => ({ x: o.x, y: o.y, got: false })),
       coinsList: w.coins.map(([x, y]) => ({ x, y, got: false, bob: Math.random() * 6 })),
       starsList: w.stars.map(s => ({ x: s.x, y: s.y, got: false })),
       checkpoints: w.checkpoints.map(c => ({ x: c.x, y: c.y, lit: false })),
@@ -98,10 +99,10 @@ export function attachWorldSession(rt: GameRuntime): void {
         const ax = w.act2X || 1800;
         const pxE = w.act25X || (ax + 970);
         const adv = _diff !== 'story' && _skyPack && _skyPack.skyPlatforms && _skyPack.skyPlatforms.length >= 1;
-        const sp0: any = adv ? _skyPack.skyPlatforms[0] : null;
+        const sp0 = adv ? _skyPack.skyPlatforms[0] : null;
         return {
           ...m, active: true, done: _diff === 'story' ? !!rt.studentSave.missionsDone[idx] : false, got: 0, total: 3,
-          items: (adv ? [
+          items: (adv && sp0 ? [
             { x: Math.round(sp0.x + sp0.w * 0.5), y: sp0.y - 34, got: false },
             { x: ax + 460, y: 325, got: false },
             { x: pxE + 685, y: 345, got: false }
@@ -153,7 +154,7 @@ export function attachWorldSession(rt: GameRuntime): void {
   function addScore(pts: number, x?: number | null, y?: number | null, label?: string): void {
     rt.state.score += pts;
     const scEl = document.getElementById('score-count');
-    if (scEl) scEl.textContent = rt.state.score;
+    if (scEl) scEl.textContent = String(rt.state.score);
     if (x != null && y != null) addFloatText(x, y, label || `+${pts}`, '#fde047');
   }
   function recordBonk(x: number, y: number, msg?: string): void {
@@ -163,7 +164,7 @@ export function attachWorldSession(rt: GameRuntime): void {
       showToast('🐶 String dropped a Golden Safe-Path Hint to help you win!', 3200);
     }
     const bkEl = document.getElementById('bonk-count');
-    if (bkEl) bkEl.textContent = rt.state.bonks;
+    if (bkEl) bkEl.textContent = String(rt.state.bonks);
     if (msg) addFloatText(x, y, msg, '#e879f9');
   }
 
@@ -175,9 +176,9 @@ export function attachWorldSession(rt: GameRuntime): void {
     if (!rt.state.shrineSolved) miss.push('✨ Shrine');
     return miss;
   }
-  function startPetEvent(ev: any): void {
+  function startPetEvent(ev: PetEventState): void {
     if (!ev || ev.done || ev.active || ev.cd > 0) return;
-    const pxE = rt.state.w.act25X || (rt.state.w.act2X + 970);
+    const pxE = rt.state.w.act25X || ((rt.state.w.act2X ?? 1800) + 970);
     ev.active = true; ev.got = 0; ev.timer = ev.type === 'parade' ? 18 : 99;
     ev.racerX = pxE + 210; ev.wonFirst = false;
     if (ev.type === 'parade') {
@@ -203,7 +204,8 @@ export function attachWorldSession(rt: GameRuntime): void {
     } else {
       ev.items = [];
     }
-    if ((rt.state.activePower[ev.petKind] || 0) < 6) {
+    const pk = ev.petKind as Exclude<PowerId, 'shield'>;
+    if ((rt.state.activePower[pk] || 0) < 6) {
       grantPowerUp(ev.petKind, ev.archX, ev.archY - 48);
     }
     sfx.petEventStart();
@@ -211,7 +213,7 @@ export function attachWorldSession(rt: GameRuntime): void {
     showToast(`${ev.icon} PET EVENT: ${ev.title}! Team up with ${ev.petName}!`, 3200);
     bgm.sync(); updatePowerBar();
   }
-  function completePetEvent(ev: any, bonusMsg?: string): void {
+  function completePetEvent(ev: PetEventState, bonusMsg?: string): void {
     if (!ev || ev.done) return;
     ev.active = false; ev.done = true;
     rt.studentSave.petEventsDone = rt.studentSave.petEventsDone || {};
@@ -331,21 +333,22 @@ export function attachWorldSession(rt: GameRuntime): void {
   }
 
   function getActivePlatforms() {
-    const list = rt.state.platforms.filter((p: any) => {
+    const list = rt.state.platforms.filter(p => {
       if (p.type === 'phase') return (p.phase === 'blue') === rt.state.phaseBlue;
       if (rt.state.tricks && rt.state.tricks.crumble.length > 0 && (p.type === 'float' || p.type === 'floating')) {
-        const covered = rt.state.tricks.crumble.some((cc: any) => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x);
+        const covered = rt.state.tricks.crumble.some(cc => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x);
         if (covered) return false;
       }
       if (rt.state.sky && rt.state.sky.skyCrumble && rt.state.sky.skyCrumble.length > 0 && p.type === 'sky') {
-        const coveredSky = rt.state.sky.skyCrumble.some((cc: any) => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x);
+        const coveredSky = rt.state.sky.skyCrumble.some(cc => Math.abs(cc.y - p.y) < 12 && cc.x < p.x + p.w && cc.x + cc.w > p.x);
         if (coveredSky) return false;
       }
       return true;
     });
     for (const pl of rt.state.plates) { if (pl.lit && pl.bridge) list.push(pl.bridge); }
-    for (let i = 0; i < rt.state.bridgePoppedCount; i++) {
-      list.push({ ...rt.state.w.bridgeBlocks[i], type: 'bridge' });
+    const wBridge = rt.state.w.bridgeBlocks || [];
+    for (let i = 0; i < Math.min(rt.state.bridgePoppedCount, wBridge.length); i++) {
+      list.push({ ...wBridge[i], type: 'bridge' });
     }
     for (const b of rt.state.bopBlocks) list.push({ x: b.x, y: b.y + b.bumpY, w: b.w, h: b.h, type: 'bopRef' });
     if (rt.state.tricks) {

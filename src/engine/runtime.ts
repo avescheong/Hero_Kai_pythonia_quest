@@ -1,11 +1,21 @@
-import type { StudentSave, WorldDef, DifficultyMode, ShrineConfig } from '../types/game';
+import type {
+  StudentSave,
+  WorldDef,
+  DifficultyMode,
+  ShrineConfig,
+  GameState,
+  PlatformState,
+  PetEventState
+} from '../types/game';
 import type { createAssetManifest } from '../assets/manifest';
 import type { createAudioEngine } from '../audio/bgmEngine';
 import type { createPowerDeck } from '../entities/powerDeck';
+import type { createSpriteHelpers } from '../render/spriteHelpers';
 
 export type AssetManifest = ReturnType<typeof createAssetManifest>;
 export type AudioEngine = ReturnType<typeof createAudioEngine>;
 export type PowerDeck = ReturnType<typeof createPowerDeck>;
+export type SpriteHelpers = ReturnType<typeof createSpriteHelpers>;
 
 export interface InputKeys {
   left: boolean;
@@ -24,7 +34,7 @@ export interface GameRuntime {
   studentSave: StudentSave;
   keys: InputKeys;
   worldIdx: number;
-  state: any;
+  state: GameState;
   started: boolean;
   modalOpen: boolean;
   reducedMotion: boolean;
@@ -34,7 +44,7 @@ export interface GameRuntime {
   rafId: number | null;
   shrineSlots: string[];
   // Bound cross-module helpers
-  sprites: Record<string, (...args: any[]) => any>;
+  sprites: SpriteHelpers;
   showToast: (msg: string, ms?: number) => void;
   setDifficulty: (diff: string) => void;
   loadStudentSave: () => void;
@@ -47,8 +57,8 @@ export interface GameRuntime {
   addScore: (pts: number, x?: number | null, y?: number | null, label?: string) => void;
   recordBonk: (x: number, y: number, msg?: string) => void;
   getMissingGateTasks: () => string[];
-  startPetEvent: (ev: any) => void;
-  completePetEvent: (ev: any, bonusMsg?: string) => void;
+  startPetEvent: (ev: PetEventState) => void;
+  completePetEvent: (ev: PetEventState, bonusMsg?: string) => void;
   startPowerRoulette: (x: number, y: number) => void;
   grantPowerUp: (kind: string, x?: number, y?: number) => void;
   updatePowerBar: () => void;
@@ -62,7 +72,7 @@ export interface GameRuntime {
   castSpell: () => void;
   openMapModal: () => void;
   openSaveModal: () => void;
-  getActivePlatforms: () => any[];
+  getActivePlatforms: () => PlatformState[];
   openNpcMissionModal: () => void;
   triggerJump: () => void;
   triggerDash: () => void;
