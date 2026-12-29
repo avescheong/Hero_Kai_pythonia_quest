@@ -178,7 +178,7 @@ export function stepUpdate(rt: GameRuntime, dt: number): void {
 
     if (k.dashTimer > 0) {
       k.dashTimer -= dt;
-      if (state.afterimages.length < 10) state.afterimages.push({ x: k.x, y: k.y, facing: k.facing, alpha: 0.55, mountKind: apU.ember > 0 ? 'ember' : (apU.capy > 0 ? 'capy' : (apU.stag > 0 ? 'stag' : null)) });
+      if (!reducedMotion && state.afterimages.length < 10) state.afterimages.push({ x: k.x, y: k.y, facing: k.facing, alpha: 0.55, mountKind: apU.ember > 0 ? 'ember' : (apU.capy > 0 ? 'capy' : (apU.stag > 0 ? 'stag' : null)) });
     } else {
       const move = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
       const isEmberFly = apU.ember > 0 && !k.onMount && !k.onBoat && !k.onZip;

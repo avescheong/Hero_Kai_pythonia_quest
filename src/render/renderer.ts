@@ -52,12 +52,7 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.save(); ctx.translate(px + drawW * 2, py); ctx.scale(-1, 1);
         ctx.drawImage(bg, 0, 0, drawW, drawH); ctx.restore();
       }
-      if (py > 0) {
-        const seam = ctx.createLinearGradient(0, Math.max(0, py - 24), 0, py + 48);
-        seam.addColorStop(0, w.skyTop);
-        seam.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = seam; ctx.fillRect(0, Math.max(0, py - 24), vw, 72);
-      }
+      // Horizon atmospheric glaze keeps foreground readability crisp
     }
 
     // Living World Rainbow Arc (>= 50% bloom)
@@ -89,19 +84,23 @@ export function renderFrame(rt: GameRuntime): void {
     const shakeY = (!reducedMotion && (state.shakeT || 0) > 0) ? Math.cos(state.time * 68) * (state.shakeMag || 1.5) : 0;
     ctx.translate(-state.camX + shakeX, baseOffsetY - (state.camY || 0) + shakeY);
 
-    // 16-Bit Wooden Picket Fences (Sprite Cell 3,1!)
-    for (const p of state.platforms) {
-      if (p.type === 'ground' && p.w >= 260) {
-        for (let fx = p.x + 28; fx < p.x + p.w - 48; fx += 44) {
-          drawPropCell(3, 1, fx, p.y - 34, 44, 38);
+    // 16-Bit Wooden Picket Fences (grass/meadow/village worlds only — biome coherent)
+    if (w.groundStyle !== 'citadel') {
+      for (const p of state.platforms) {
+        if (p.type === 'ground' && p.w >= 260) {
+          for (let fx = p.x + 28; fx < p.x + p.w - 48; fx += 44) {
+            drawPropCell(3, 1, fx, p.y - 34, 44, 38);
+          }
         }
       }
     }
 
-    // PyStudio Scenic Foreground Trees
+    // PyStudio Scenic Foreground Trees with contact grounding shadows
     const treeSpr = (w.id === 1 || w.id === 3) ? propTreeW2 : propTreeW1;
     if (treeSpr.complete && treeSpr.naturalWidth > 0) {
       for (const [tx, ty] of (w.trees || [])) {
+        ctx.fillStyle = 'rgba(43,27,18,0.22)';
+        ctx.beginPath(); ctx.ellipse(tx, ty + 2, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
         ctx.drawImage(treeSpr, tx - 62, ty - 122, 124, 126);
       }
     }
@@ -271,7 +270,13 @@ export function renderFrame(rt: GameRuntime): void {
         drawSkyPlatformSprite(p);
       } else if (p.type === 'wood' || p.type === 'moving' || p.type === 'orbit') {
         if (tileWoodPlank.complete && tileWoodPlank.naturalWidth > 0) {
-          ctx.drawImage(tileWoodPlank, p.x - 2, p.y - 4, p.w + 4, 34);
+          const segH = 34;
+          const segW = Math.max(46, Math.round(segH * (tileWoodPlank.naturalWidth / tileWoodPlank.naturalHeight)));
+          ctx.save(); ctx.beginPath(); ctx.roundRect(p.x - 2, p.y - 4, p.w + 4, segH, 7); ctx.clip();
+          for (let tx = p.x - 2; tx < p.x + p.w + 2; tx += segW - 4) {
+            ctx.drawImage(tileWoodPlank, tx, p.y - 4, segW, segH);
+          }
+          ctx.restore();
         }
       } else if (p.type === 'phase') {
         const isBlue = p.phase === 'blue';
@@ -330,7 +335,8 @@ export function renderFrame(rt: GameRuntime): void {
       } else if (p.type === 'brick') {
         const bImg = w.groundStyle === 'citadel' ? tileCitadel : tileStoneBrick;
         if (bImg.complete && bImg.naturalWidth > 0) {
-          const tw = 34, th = p.h;
+          const th = p.h;
+          const tw = Math.max(22, Math.round(th * (bImg.naturalWidth / bImg.naturalHeight)));
           ctx.save(); ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, th, 6); ctx.clip();
           for (let tx = p.x; tx < p.x + p.w; tx += tw) ctx.drawImage(bImg, tx, p.y, tw + 1, th);
           ctx.restore();
@@ -345,7 +351,14 @@ export function renderFrame(rt: GameRuntime): void {
         else { eg.addColorStop(0, '#7c5234'); eg.addColorStop(1, '#472d1b'); }
         ctx.fillStyle = eg;
         ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(p.x, p.y + 18, p.w, p.h - 18, 6); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(p.x, p.y + 18, p.w, p.h - 18, 6); ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.roundRect(p.x + 2, p.y + 20, p.w - 4, p.h - 22, 5); ctx.clip();
+        ctx.fillStyle = w.groundStyle === 'citadel' ? 'rgba(167,139,250,0.08)' : 'rgba(255,237,213,0.07)';
+        for (let sy = p.y + 42; sy < p.y + p.h - 10; sy += 24) {
+          ctx.fillRect(p.x + 6, sy, p.w - 12, 4);
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.roundRect(p.x, p.y + 18, p.w, p.h - 18, 6); ctx.stroke();
         if (gTile.complete && gTile.naturalWidth > 0) {
           const tileW = 64, tileH = 54;
           ctx.save(); ctx.beginPath(); ctx.roundRect(p.x - 2, p.y - 6, p.w + 4, tileH + 8, 8); ctx.clip();
@@ -703,7 +716,7 @@ export function renderFrame(rt: GameRuntime): void {
         const badgeText = _missFlag.length > 0
           ? `🔒 ${_missFlag.join(' • ')}`
           : (fpDraw.tauntT > 0 ? fpDraw.taunt : (fpDraw.runsLeft > 0 ? `😜 TRICKY FLAG (${fpDraw.dodgesDone}/3)` : '🏁 CATCH ME!'));
-        ctx.font = '800 11px "Fredoka", sans-serif';
+        ctx.font = '800 11px system-ui, -apple-system, sans-serif';
         const bw = ctx.measureText(badgeText).width + 16;
         const _vw = canvas.clientWidth || 390;
         const bxP = Math.max(state.camX + bw / 2 + 8, Math.min(state.camX + _vw - bw / 2 - 8, drawFlX + 12));
@@ -884,13 +897,19 @@ export function renderFrame(rt: GameRuntime): void {
       const emo = meta ? meta.emo : (pu.kind === 'shield' ? '🫧' : (pu.kind === 'magnet' ? '🧲' : '🪶'));
       const tag = meta ? meta.short : (pu.kind === 'shield' ? 'SHIELD' : (pu.kind === 'magnet' ? 'MAGNET' : 'FEATHER'));
       ctx.save();
-      const pGrad = ctx.createLinearGradient(pu.x, pu.y - 160, pu.x, pu.y + 30);
+      const pGrad = ctx.createLinearGradient(pu.x, pu.y - 150, pu.x, pu.y + 26);
       pGrad.addColorStop(0, col + '00');
-      pGrad.addColorStop(1, col + '38');
+      pGrad.addColorStop(0.65, col + '1c');
+      pGrad.addColorStop(1, col + '36');
       ctx.fillStyle = pGrad;
-      ctx.fillRect(pu.x - 12, pu.y - 160, 24, 190);
+      ctx.fillRect(pu.x - 14, pu.y - 150, 28, 176);
+      ctx.fillRect(pu.x - 6, pu.y - 140, 12, 166);
       ctx.translate(pu.x, pu.y + bob);
-      ctx.fillStyle = col + '44'; ctx.beginPath(); ctx.arc(0, 0, 29 + Math.sin(state.time * 6) * 2.5, 0, Math.PI * 2); ctx.fill();
+      const haloR = 32 + (reducedMotion ? 0 : Math.sin(state.time * 6) * 2.5);
+      const hGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, haloR);
+      hGrad.addColorStop(0, col + '55');
+      hGrad.addColorStop(1, col + '00');
+      ctx.fillStyle = hGrad; ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f1933'; ctx.strokeStyle = col; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       const ps = getPowerSprite(pu.kind);
@@ -905,11 +924,12 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.fillText(emo, 0, 1);
         ctx.textBaseline = 'alphabetic';
       }
+      ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
+      const pillW = Math.max(62, Math.ceil(ctx.measureText(tag).width) + 18);
       ctx.fillStyle = '#0f1933'; ctx.strokeStyle = col; ctx.lineWidth = 2;
-      const pillW = Math.max(68, tag.length * 7 + 16);
-      ctx.beginPath(); ctx.roundRect(-pillW / 2, -46, pillW, 17, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = col; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(tag, 0, -34);
+      ctx.beginPath(); ctx.roundRect(-pillW / 2, -46, pillW, 18, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.fillText(tag, 0, -33.5);
       ctx.restore();
     }
     for (const s of state.starsList) {
@@ -975,7 +995,7 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
         ctx.beginPath(); ctx.roundRect(b.x - 50, b.y - 68, 100, 20, 10); ctx.fill();
         ctx.strokeStyle = '#67e8f9'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#cffafe'; ctx.font = '800 10px "Fredoka", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#cffafe'; ctx.font = '800 10px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('🚣 HOP ABOARD!', b.x, b.y - 54);
       }
       ctx.restore();
@@ -1017,7 +1037,7 @@ export function renderFrame(rt: GameRuntime): void {
         ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
         ctx.beginPath(); ctx.roundRect(m.x - 44, m.y - 54, 88, 20, 10); ctx.fill();
         ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#fef08a'; ctx.font = '800 10px "Fredoka", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a'; ctx.font = '800 10px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('🐉 HOP ON!', m.x, m.y - 40);
         ctx.restore();
       }

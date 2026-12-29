@@ -224,6 +224,8 @@ export function createSpriteHelpers(rt: GameRuntime) {
       const clampDx = Math.max(minWorldX, Math.min(maxWorldX, npc.x)) - npc.x;
       ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.strokeStyle = '#2b1b12'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.roundRect(clampDx - tw / 2, by, tw, 26, 10); ctx.fill(); ctx.stroke();
+      const tailX = Math.max(clampDx - tw / 2 + 14, Math.min(clampDx + tw / 2 - 14, 0));
+      ctx.beginPath(); ctx.moveTo(tailX - 5, by + 25); ctx.lineTo(tailX + 5, by + 25); ctx.lineTo(tailX, by + 31); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#0f1933'; ctx.textAlign = 'center';
       ctx.fillText(msg, clampDx, by + 17);
     }
@@ -470,7 +472,8 @@ export function createSpriteHelpers(rt: GameRuntime) {
       ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(15,25,51,0.82)';
       const nw = ctx.measureText(rt.studentSave.pupName).width + 12;
-      ctx.beginPath(); ctx.roundRect(-nw / 2, -68 + hopY * 0.6, nw, 15, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(253,224,71,0.75)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(-nw / 2, -68 + hopY * 0.6, nw, 15, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fde047'; ctx.fillText(rt.studentSave.pupName, 0, -57 + hopY * 0.6);
     }
     ctx.restore();

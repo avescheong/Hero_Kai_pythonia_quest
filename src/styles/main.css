@@ -364,3 +364,81 @@
   .mode-btn.active[data-diff="story"] { background: #4ade80; color: #052e16; }
   .mode-btn.active[data-diff="trickster"] { background: #c084fc; color: #2e1065; }
   .mode-btn.active[data-diff="spicy"] { background: #fb7185; color: #4c0519; }
+
+
+/* === v10.5 CINEMA VISUAL POLISH GATE === */
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2.5px solid var(--gold);
+  outline-offset: 2px;
+}
+.name-input:focus-visible {
+  outline: 2.5px solid var(--gold);
+  outline-offset: 2px;
+  border-color: var(--gold);
+}
+.power-pill, #pet-guide-banner, .pg-title-row, #quest-guide, #toast {
+  font-variant-numeric: tabular-nums;
+}
+#hud {
+  padding-top: max(8px, env(safe-area-inset-top, 8px));
+  padding-left: max(12px, env(safe-area-inset-left, 12px));
+  padding-right: max(12px, env(safe-area-inset-right, 12px));
+}
+#touch-controls {
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 14px));
+  padding-left: max(14px, env(safe-area-inset-left, 14px));
+  padding-right: max(14px, env(safe-area-inset-right, 14px));
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(.touch-active) #touch-controls { display: none; }
+}
+@media (min-width: 721px) and (max-width: 1179px) {
+  #power-bar { top: 108px; }
+  #quest-guide { top: 108px; }
+}
+@media (max-width: 720px) {
+  #pet-guide-banner { top: 116px; }
+  #power-bar { top: 160px; }
+  #toast { top: 172px !important; bottom: auto !important; max-width: calc(100vw - 24px); }
+  .sec-btn, .syl-btn, .mode-btn { min-height: 38px; padding: 7px 12px; }
+  .syllabus-toggle { flex-wrap: wrap; gap: 6px; }
+}
+@media (max-width: 520px) {
+  .t-btn { width: 48px; height: 48px; }
+  .t-btn.jump-btn { width: 58px; height: 58px; }
+}
+.modal-backdrop {
+  position: fixed;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.modal-card {
+  border: 2px solid rgba(247, 200, 82, 0.72);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  scrollbar-color: rgba(247, 200, 82, 0.38) transparent;
+}
+.map-node {
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.sec-btn, .syl-btn, .mode-btn {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.sec-btn:active, .syl-btn:active, .mode-btn:active {
+  transform: scale(0.97);
+}
+#pet-guide-banner {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.diff-btn .db-sub, .mn-meta, .pet-ctrl-badge, .pet-dur-badge, .pg-pill {
+  font-size: 10.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

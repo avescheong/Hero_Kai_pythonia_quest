@@ -68,16 +68,17 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     const bar = document.getElementById('power-bar');
     if (!bar || !rt.state) return;
     const ap = rt.state.activePower;
+    const bannerPrimary = (['ember', 'capy', 'golem', 'toadstool', 'stag', 'pet', 'owl', 'starlight'] as const).find(k => (ap[k] || 0) > 0) || null;
     let html = '';
-    if (ap.ember > 0) html += `<div class="power-pill ember">🐉 Ember Flight ${Math.ceil(ap.ember)}s</div>`;
+    if (ap.ember > 0 && bannerPrimary !== 'ember') html += `<div class="power-pill ember">🐉 Ember Flight ${Math.ceil(ap.ember)}s</div>`;
     else if (ap.emberGlide > 0) html += `<div class="power-pill glide">🪶 Feather-Glide ${ap.emberGlide.toFixed(1)}s</div>`;
-    if (ap.capy > 0) html += `<div class="power-pill capy">🦫 Turbo Capybara ${Math.ceil(ap.capy)}s</div>`;
-    if (ap.golem > 0) html += `<div class="power-pill golem">🪨 Moss Golem ${Math.ceil(ap.golem)}s</div>`;
-    if (ap.toadstool > 0) html += `<div class="power-pill toadstool">🍄 Toadstool ${Math.ceil(ap.toadstool)}s</div>`;
-    if (ap.stag > 0) html += `<div class="power-pill stag">🦌 Cloud Stag ${Math.ceil(ap.stag)}s</div>`;
-    if (ap.pet > 0) html += `<div class="power-pill pet">⭐ Zippy Pet ${Math.ceil(ap.pet)}s</div>`;
-    if (ap.owl > 0) html += `<div class="power-pill owl">🦉 Prism Owl ${Math.ceil(ap.owl)}s</div>`;
-    if (ap.starlight > 0) html += `<div class="power-pill starlight">✨ Starlight ${Math.ceil(ap.starlight)}s</div>`;
+    if (ap.capy > 0 && bannerPrimary !== 'capy') html += `<div class="power-pill capy">🦫 Turbo Capybara ${Math.ceil(ap.capy)}s</div>`;
+    if (ap.golem > 0 && bannerPrimary !== 'golem') html += `<div class="power-pill golem">🪨 Moss Golem ${Math.ceil(ap.golem)}s</div>`;
+    if (ap.toadstool > 0 && bannerPrimary !== 'toadstool') html += `<div class="power-pill toadstool">🍄 Toadstool ${Math.ceil(ap.toadstool)}s</div>`;
+    if (ap.stag > 0 && bannerPrimary !== 'stag') html += `<div class="power-pill stag">🦌 Cloud Stag ${Math.ceil(ap.stag)}s</div>`;
+    if (ap.pet > 0 && bannerPrimary !== 'pet') html += `<div class="power-pill pet">⭐ Zippy Pet ${Math.ceil(ap.pet)}s</div>`;
+    if (ap.owl > 0 && bannerPrimary !== 'owl') html += `<div class="power-pill owl">🦉 Prism Owl ${Math.ceil(ap.owl)}s</div>`;
+    if (ap.starlight > 0 && bannerPrimary !== 'starlight') html += `<div class="power-pill starlight">✨ Starlight ${Math.ceil(ap.starlight)}s</div>`;
     if (rt.state.petEvent && rt.state.petEvent.active && !rt.state.petEvent.done) {
       const ev = rt.state.petEvent;
       const tStr = ev.type === 'parade' ? ` ${Math.ceil(ev.timer)}s` : '';
@@ -86,9 +87,6 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     if (ap.feather > 0) html += `<div class="power-pill">🪶 Wind Feather ${Math.ceil(ap.feather)}s</div>`;
     if (ap.magnet > 0) html += `<div class="power-pill magnet">🧲 Lotus Magnet ${Math.ceil(ap.magnet)}s</div>`;
     if (ap.shield) html += `<div class="power-pill shield">🫧 Harmony Shield</div>`;
-    if (rt.state.mission && rt.state.mission.active && !rt.state.mission.done) {
-      html += `<div class="power-pill" style="border-color:#4ade80;color:#bbf7d0;">💚 ${rt.state.mission.short}: ${rt.state.mission.got}/${rt.state.mission.total}</div>`;
-    }
     if (rt.state.bonusRush && rt.state.bonusRush.active) {
       html += `<div class="power-pill" style="border-color:#fb923c;color:#fed7aa;">🔔 BONUS RUSH ${Math.ceil(rt.state.bonusRush.timer)}s (${rt.state.bonusRush.got}/${rt.state.bonusRush.total})</div>`;
     }
@@ -302,7 +300,9 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
       const medal = bTime != null ? getMedal(bTime, WORLDS[item.worldIdx]).icon : '';
       const spellTxt = (rt.studentSave.syllabusMode !== 'full' && item.worldIdx === 8) ? 'if + > compare'
         : ((rt.studentSave.syllabusMode !== 'full' && item.worldIdx === 9) ? 'vars + math' : item.spell);
-      const div = document.createElement('div');
+      const div = document.createElement('button');
+      div.type = 'button';
+      div.disabled = !playable;
       div.className = 'map-node' + (playable ? ' playable' : ' locked') + (playable && item.worldIdx === rt.worldIdx ? ' current' : '');
       div.innerHTML = `
         <div class="mn-top"><span>Ch. ${item.ch} ${medal}${mDone ? '💚' : ''}${rt.studentSave.tricksterDone[item.worldIdx] ? '😈' : ''}${rt.studentSave.spicyDone[item.worldIdx] ? '👑' : ''}${rt.studentSave.skyStars && rt.studentSave.skyStars[item.worldIdx] ? '⭐' : ''}</span><span>${playable ? (done ? '★'.repeat(Math.max(1, stars)) : '▶ PLAY') : '🔒 Soon'}</span></div>
@@ -438,6 +438,7 @@ export function attachUiModalsAndBoot(rt: GameRuntime): void {
     rt.keys.left = rt.keys.right = rt.keys.jump = rt.keys.up = false;
     document.querySelectorAll('.t-btn.pressed').forEach(el => el.classList.remove('pressed'));
   };
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') document.body.classList.add('touch-active'); }, { passive: true });
   window.addEventListener('blur', resetKeys);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

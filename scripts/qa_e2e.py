@@ -33,7 +33,7 @@ CHROMIUM_ARGS = [
 ]
 
 
-def resolve_chromium() -> str:
+def resolve_chromium() -> str | None:
     candidates = [
         "/usr/bin/chromium",
         shutil.which("chromium"),
@@ -43,7 +43,7 @@ def resolve_chromium() -> str:
     for path in candidates:
         if path and Path(path).exists():
             return path
-    raise RuntimeError("No Chromium executable found for Playwright E2E QA.")
+    return None
 
 
 def attach_error_collectors(page, errors: dict[str, list[str]]) -> None:
@@ -336,13 +336,12 @@ def run_single_checks(browser) -> None:
 
 def main() -> int:
     chromium_path = resolve_chromium()
-    print(f"Running Playwright E2E QA Gate via {chromium_path} ...")
+    print(f"Running Playwright E2E QA Gate via {chromium_path or 'Playwright managed Chromium'} ...")
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            executable_path=chromium_path,
-            headless=True,
-            args=CHROMIUM_ARGS,
-        )
+        launch_kwargs = {"headless": True, "args": CHROMIUM_ARGS}
+        if chromium_path:
+            launch_kwargs["executable_path"] = chromium_path
+        browser = p.chromium.launch(**launch_kwargs)
         try:
             print("[1/2] Checking dist/index.html ...")
             run_dist_checks(browser)

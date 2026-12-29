@@ -1,3 +1,12 @@
+## v10.5 (2026-12-29) — Cinema Visual Polish, GitHub CI & Continuity Sync
+- **10-Point Cinema Visual Polish:** Auto-hid touch controls on non-touch desktop, deduplicated HUD active power & mission pills, added `:focus-visible` gold rings and semantic `<button>` World Map cards, added `viewport-fit=cover` + safe-area insets, upgraded glow halos to feathered radial gradients, tiled wood/brick platforms at natural aspect ratios, added ground strata and tree contact shadows, removed wooden picket fences from W11 Citadel, unclipped W11 `RUNE` stall sign, and completed Calm Mode (`prefers-reduced-motion`) guards.
+- **CI/CD & Deployment Hardening:** Added `.github/workflows/ci.yml`, Playwright managed-browser CI fallback in `scripts/qa_e2e.py`, strict same-origin CSP + `X-Frame-Options: DENY` in `netlify.toml`, and `public/.nojekyll`.
+- **Continuity Stack:** Synced `agent.md`, `MEMORY.md`, and `handover.md` across local repo and Drive SSOT.
+
+## v10.0–v10.4 (2026-12-28–29) — Vite + Strict TypeScript Migration & Hardening
+- Migrated monolithic v9.1 into 20 Vite + TypeScript modules with 0 `: any` across `src/` & `tests/`.
+- Shipped Stages 1–3 animation polish (`animJuice.ts`), 7-slice audit hardening (0 OOB chests, 0 buried mission items, hostile `KAI2-` sanitization), Vitest suite (22 tests), and Playwright E2E gate (`scripts/qa_e2e.py`).
+
 # Changelog — Hero Kai: Pythonia Quest
 
 ## v9.1 (2026-12-26) — High-FPS Character & Pet Smooth-Motion Overhaul

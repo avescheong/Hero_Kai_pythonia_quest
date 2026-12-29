@@ -243,7 +243,7 @@ export function attachWorldSession(rt: GameRuntime): void {
     const ap = rt.state.activePower;
     const k = rt.state.kai;
     const dur = getPowerDuration(kind, rt.worldIdx);
-    const wTag = rt.worldIdx === 0 ? ' (W1 Bonus!)' : '';
+    const wTag = rt.worldIdx === 0 ? ' • W1 Bonus' : '';
     if (kind === 'ember') {
       clearMounts(ap); ap.ember = dur;
       k.climbing = false; k.onGround = false; k.vy = Math.min(k.vy, -180);
@@ -323,7 +323,7 @@ export function attachWorldSession(rt: GameRuntime): void {
     if (rt.reducedMotion) count = Math.min(count, 4);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2, sp = speed * (0.4 + Math.random() * 0.8);
-      rt.state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: 3 + Math.random() * 4, color, life: 0.45 + Math.random() * 0.35, maxLife: 0.8 });
+      const life = 0.45 + Math.random() * 0.35; rt.state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, r: 3 + Math.random() * 4, color, life, maxLife: life });
     }
     if (rt.state.particles.length > 180) rt.state.particles.splice(0, rt.state.particles.length - 180);
   }

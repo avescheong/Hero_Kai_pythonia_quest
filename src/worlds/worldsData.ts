@@ -521,7 +521,7 @@ export function createWorlds(): WorldDef[] {
       groundStyle: 'citadel', skyTop: '#312e81', skyBot: '#fda4af',
       worldW: 2860, misty: true, hasPup: true, signText: 'CITADEL →',
       stalls: [
-        { x: 980, y: 450, kind: 'crystal', sign: 'RUNE' },
+        { x: 936, y: 450, kind: 'crystal', sign: 'RUNE' },
         { x: 1860, y: 420, kind: 'crystal', sign: 'CORE' }
       ],
       trees: [[420, 470], [1260, 450]],

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/vite-ts-migration]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Playwright & Chromium
+        run: |
+          python3 -m pip install --upgrade pip playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: TypeScript typecheck (strict, zero any)
+        run: npm run typecheck
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Build split-asset & standalone bundles
+        run: |
+          npm run build
+          npm run build:single
+
+      - name: Verify studio assets & budget
+        run: npm run verify
+
+      - name: Run Playwright E2E QA Gate
+        run: npm run qa:e2e
