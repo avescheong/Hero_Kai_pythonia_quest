@@ -2,7 +2,7 @@ import { BGM_TRACK_URI } from '../assets/manifest';
 import type { AudioRuntimeSnapshot } from '../types/game';
 
 export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
-  let audioCtx = null, muted = false, bgmEnabled = true;
+  let audioCtx: AudioContext | null = null, muted = false, bgmEnabled = true;
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -11,7 +11,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
     if (audioCtx && audioCtx.state === 'suspended' && !muted) audioCtx.resume().catch(() => {});
     if (bgm && !bgm.timer && bgmEnabled && !muted && getSnap().started) bgm.start();
   }
-  function playTone(f1, f2, dur, type = 'triangle', vol = 0.12, delay = 0) {
+  function playTone(f1: number, f2: number, dur: number, type: OscillatorType = 'triangle', vol = 0.12, delay = 0): void {
     if (muted || !audioCtx) return;
     try {
       const now = audioCtx.currentTime + delay;
@@ -24,7 +24,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       o.start(now); o.stop(now + dur + 0.01);
     } catch (e) {}
   }
-  function playNoiseWhoosh(dur = 0.28, vol = 0.09, startFreq = 600, endFreq = 1900) {
+  function playNoiseWhoosh(dur = 0.28, vol = 0.09, startFreq = 600, endFreq = 1900): void {
     if (muted || !audioCtx) return;
     try {
       const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
@@ -78,10 +78,10 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
     star:   () => [659, 880, 1318].forEach((f, i) => playTone(f, f, 0.15, 'sine', 0.11, i * 0.075)),
     dash:   () => playTone(460, 210, 0.1, 'sawtooth', 0.06),
     wobble: () => playTone(260, 150, 0.18, 'sawtooth', 0.08),
-    stack:  i => playTone(440 + i * 110, 560 + i * 110, 0.14, 'triangle', 0.13),
+    stack:  (i: number) => playTone(440 + i * 110, 560 + i * 110, 0.14, 'triangle', 0.13),
     save:   () => { playTone(587, 880, 0.1, 'sine', 0.1); playTone(880, 1174, 0.14, 'triangle', 0.11, 0.08); },
     win:    () => [523, 659, 784, 1046, 1318].forEach((f, i) => playTone(f, f, 0.2, 'triangle', 0.14, i * 0.085)),
-    worldStinger: idx => {
+    worldStinger: (idx: number) => {
       const notes = WORLD_STINGERS[idx % WORLD_STINGERS.length];
       notes.forEach((f, i) => playTone(f, f * 1.02, 0.18, i === 3 ? 'sine' : 'triangle', 0.09, i * 0.07));
     },
@@ -101,7 +101,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       playNoiseWhoosh(0.16, 0.05, 1100, 2200);
     },
     zipTick: () => playTone(1150, 1450, 0.035, 'triangle', 0.035),
-    flagPrank: num => {
+    flagPrank: (num: number) => {
       if (num === 1) {
         playTone(380, 820, 0.16, 'triangle', 0.13);
         playTone(820, 560, 0.12, 'sine', 0.1, 0.12);
@@ -168,9 +168,9 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
     const CHASE_LEAD = [79, 81, 83, 84, 0, 86, 84, 81, 79, 83, 86, 88, 0, 86, 84, 79];
     const CHASE_BASS = [55, 62, 55, 62, 57, 64, 57, 64, 55, 62, 59, 67, 60, 67, 55, 62];
     const WORLD_SHIFT = [0, 2, -3, 5, 7, -2, 0, 4, 2, 3, 4];
-    const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
+    const midiToHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
-    let trackEl = null;
+    let trackEl: HTMLAudioElement | null = null;
     let useFallback = false;
     try {
       trackEl = new Audio(BGM_TRACK_URI);
@@ -183,7 +183,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       useFallback = true;
     }
 
-    let step = 0, timer = null, mode = 'pause', lastInterval = 185, active = false;
+    let step = 0, timer: ReturnType<typeof setInterval> | null = null, mode = 'pause', lastInterval = 185, active = false;
 
     function getDesiredMode() {
       const { started, modalOpen, state } = getSnap();
@@ -191,7 +191,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       if (modalOpen) return 'duck';
       const ap = state.activePower || {};
       if ((state.kai && (state.kai.onMount || state.kai.onBoat)) || ap.ember > 0 || ap.capy > 0 || ap.golem > 0 || ap.toadstool > 0 || ap.stag > 0 || (state.petEvent && state.petEvent.active && !state.petEvent.done)) return 'ride';
-      if (state.flagPrank && state.flagPrank.dodgesDone > 0 && state.flagPrank.runsLeft > 0) return 'chase';
+      if (state.flagPrank && (state.flagPrank.dodgesDone || 0) > 0 && (state.flagPrank.runsLeft || 0) > 0) return 'chase';
       return 'adventure';
     }
 
@@ -210,7 +210,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
           if (trackEl.paused) {
             const p = trackEl.play();
             if (p && typeof p.catch === 'function') {
-              p.catch(err => {
+              p.catch((err: any) => {
                 if (err && err.name !== 'NotAllowedError') useFallback = true;
               });
             }
@@ -225,7 +225,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       const desiredInterval = m === 'ride' ? 140 : (m === 'chase' ? 148 : 185);
       if (desiredInterval !== lastInterval) {
         lastInterval = desiredInterval;
-        clearInterval(timer);
+        if (timer) clearInterval(timer);
         timer = setInterval(syncTrack, desiredInterval);
       }
       const { worldIdx } = getSnap();
@@ -262,7 +262,7 @@ export function createAudioEngine(getSnap: () => AudioRuntimeSnapshot) {
       stop() {
         active = false;
         if (trackEl) { try { trackEl.pause(); } catch (_) {} }
-        if (timer) { clearInterval(timer); timer = null; }
+        if (timer) { if (timer) clearInterval(timer); timer = null; }
         mode = 'pause';
       },
       sync: syncTrack

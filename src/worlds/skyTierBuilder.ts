@@ -20,9 +20,9 @@ export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): Sky
     ];
     const cfg = ARCHETYPES[idx % ARCHETYPES.length];
     // Snap base X onto the solid ground platform closest to this world's distinct zone target (x: 340..1580)
-    const groundCands = (w.platforms || []).filter(p => p.type === 'ground' && p.w >= 110 && p.x >= 260 && p.x <= (w.act2X || 1800) - 180);
+    const groundCands = (w.platforms || []).filter((p: any) => p.type === 'ground' && p.w >= 110 && p.x >= 260 && p.x <= (w.act2X || 1800) - 180);
     const targetBx = Math.round(360 + cfg.zone * 1250);
-    let bestG = groundCands[0] || (w.platforms || []).find(p => p.type === 'ground');
+    let bestG = groundCands[0] || (w.platforms || []).find((p: any) => p.type === 'ground');
     for (const g of groundCands) {
       if (!bestG || Math.abs((g.x + g.w / 2) - targetBx) < Math.abs((bestG.x + bestG.w / 2) - targetBx)) bestG = g;
     }
@@ -39,11 +39,11 @@ export function buildSkyTierPack(w: any, idx: number, diff: DifficultyMode): Sky
       [180, 145, 190]  // Rooftop peak
     ];
     const sil = SILHOUETTES[idx % SILHOUETTES.length];
-    const climbables = [];
-    const skyPlatforms = [];
-    const skyUpdrafts = [];
-    const skySprings = [];
-    const skyCrumble = [];
+    const climbables: any[] = [];
+    const skyPlatforms: any[] = [];
+    const skyUpdrafts: any[] = [];
+    const skySprings: any[] = [];
+    const skyCrumble: any[] = [];
     let skyPrism = null;
     let skyQuest = null;
 

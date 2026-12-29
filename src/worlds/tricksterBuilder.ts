@@ -9,8 +9,8 @@ export function buildTricksterPack(w: any, idx: number, diff: DifficultyMode): T
     const spicy = diff === 'spicy';
     const ax = w.act2X || 1800;
     const a2 = w.act2Plats || [];
-    const floats = a2.filter(p => p.type === 'float' || p.type === 'ribbon' || p.type === 'awning');
-    const grounds = a2.filter(p => p.type === 'ground');
+    const floats = a2.filter((p: any) => p.type === 'float' || p.type === 'ribbon' || p.type === 'awning');
+    const grounds = a2.filter((p: any) => p.type === 'ground');
     const c1 = floats[0] || { x: ax + 260, y: 395, w: 130 };
     const c2 = floats[floats.length - 1] || { x: ax + 750, y: 385, w: 130 };
     const gMid = grounds[1] || grounds[0] || { x: ax + 500, y: 455, w: 185 };
@@ -52,7 +52,7 @@ export function buildTricksterPack(w: any, idx: number, diff: DifficultyMode): T
         if (bb.x < p.x + p.w && bb.x + bb.w > p.x && bb.y < p.y + p.h && bb.y + bb.h > p.y) bb.y = p.y - 68;
       }
     }
-    const cleanCrumble = crumble.filter(cc => !w.platforms.some(p => p.type === 'moving' && Math.abs(cc.y - p.y) < 30 && cc.x < p.x + p.w && cc.x + cc.w > p.x));
+    const cleanCrumble = crumble.filter(cc => !w.platforms.some((p: any) => p.type === 'moving' && Math.abs(cc.y - p.y) < 30 && cc.x < p.x + p.w && cc.x + cc.w > p.x));
     crumble.length = 0; cleanCrumble.forEach(c => crumble.push(c));
 
     return {

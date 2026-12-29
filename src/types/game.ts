@@ -102,7 +102,7 @@ export interface ShrineConfig {
   answer: string[];
   successToast: string;
   inputPrompt?: boolean;
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 export interface CampaignEntry {
@@ -136,7 +136,7 @@ export interface PlatformDef {
   w: number;
   h: number;
   type: PlatformType | string;
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 export interface WorldDef {
@@ -153,7 +153,7 @@ export interface WorldDef {
   powerups?: Array<{ x: number; y: number; kind: PowerId | string }>;
   act2X?: number;
   act2Plats?: PlatformDef[];
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 export interface TricksterPack {

@@ -187,7 +187,7 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
       w.finishGroundY = gy;
       w.finishMinX = fx + 65;
       w.finishMaxX = maxX;
-      const addLedge = (p) => { p.isFinishLedge = true; w.finishLedges.push(p); newPlats.push(p); w.finishNodes.push({ x: Math.round(p.x + p.w * 0.5), y: p.y - 82 }); };
+      const addLedge = (p: any) => { p.isFinishLedge = true; w.finishLedges.push(p); newPlats.push(p); w.finishNodes.push({ x: Math.round(p.x + p.w * 0.5), y: p.y - 82 }); };
       switch (idx) {
         case 0: // W1 Village: Bakery Awning Staircase (3 staggered red/gold awnings)
           addLedge({ x: fx + 95,  y: gy - 78,  w: 118, h: 24, type: 'awning' });
@@ -319,32 +319,32 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     shiftArr(w.chests);
     shiftArr(w.prismSwitches);
     shiftArr(w.updrafts);
-    shiftArr(w.plates, pl => { if (pl.bridge) pl.bridge.x += SHIFT; });
+    shiftArr(w.plates, (pl: any) => { if (pl.bridge) pl.bridge.x += SHIFT; });
     shiftArr(w.bells);
-    shiftArr(w.puffs, pf => { pf.minX += SHIFT; pf.maxX += SHIFT; });
+    shiftArr(w.puffs, (pf: any) => { pf.minX += SHIFT; pf.maxX += SHIFT; });
     shiftArr(w.orbs);
     shiftArr(w.stars);
     shiftArr(w.checkpoints);
     shiftArr(w.stalls);
     shiftArr(w.trees);
     shiftArr(w.npcs);
-    (w.coins || []).forEach(c => { if (c[0] >= splitX) c[0] += SHIFT; });
+    (w.coins || []).forEach((c: any) => { if (c[0] >= splitX) c[0] += SHIFT; });
     w.shrine.x += SHIFT;
-    (w.bridgeBlocks || []).forEach(b => { b.x += SHIFT; });
+    (w.bridgeBlocks || []).forEach((b: any) => { b.x += SHIFT; });
     w.flag.x += SHIFT;
 
     // Anchor Act 2 checkpoint, bopBlock, spring, puff, powerups, and coins dynamically to this world's Act 2 platforms!
-    const gStart = act2Plats.find(p => p.type === 'ground') || act2Plats[0];
-    const gMid   = act2Plats.filter(p => p.type === 'ground')[1] || gStart;
-    const highP  = act2Plats.reduce((best, p) => (p.type !== 'ground' && p.type !== 'moving' && (!best || p.y < best.y)) ? p : best, null) || act2Plats[1];
+    const gStart = act2Plats.find((p: any) => p.type === 'ground') || act2Plats[0];
+    const gMid   = act2Plats.filter((p: any) => p.type === 'ground')[1] || gStart;
+    const highP  = act2Plats.reduce((best: any, p: any) => (p.type !== 'ground' && p.type !== 'moving' && (!best || p.y < best.y)) ? p : best, null) || act2Plats[1];
     const exitP  = act2Plats[act2Plats.length - 1];
 
     // v8.6 Early Act 1 Surprise Roulette bop-block so every world lets Kai spin right away!
-    const g0 = w.platforms.find(p => p.type === 'ground' && p.x < 400) || w.platforms[0];
+    const g0 = w.platforms.find((p: any) => p.type === 'ground' && p.x < 400) || w.platforms[0];
     let rx0 = Math.min(350, Math.round(g0.x + Math.max(180, g0.w * 0.62)));
     const ry0 = g0.y - 112;
     let tries = 0;
-    while (tries < 6 && w.bopBlocks.some(b => Math.abs(b.x - rx0) < 50 && Math.abs(b.y - ry0) < 52)) {
+    while (tries < 6 && w.bopBlocks.some((b: any) => Math.abs(b.x - rx0) < 50 && Math.abs(b.y - ry0) < 52)) {
       rx0 += 56; tries++;
     }
     w.bopBlocks.push({ x: rx0, y: ry0, reward: 'surprise', label: '★' });
@@ -374,12 +374,12 @@ export function extendWorldsWithAct2(worlds: WorldDef[]): void {
     w.coins.push([Math.round(exitP.x + 30), exitP.y - 40], [Math.round(exitP.x + exitP.w * 0.5), exitP.y - 46], [Math.round(exitP.x + exitP.w - 30), exitP.y - 40]);
 
     // Auto-audit & snap all checkpoints flush onto their supporting platform top (base = cp.y + 58)
-    w.checkpoints.forEach(cp => {
-      const sup = w.platforms.find(p => p.type !== 'phase' && cp.x >= p.x + 8 && cp.x <= p.x + p.w - 8);
+    w.checkpoints.forEach((cp: any) => {
+      const sup = w.platforms.find((p: any) => p.type !== 'phase' && cp.x >= p.x + 8 && cp.x <= p.x + p.w - 8);
       if (sup) cp.y = sup.y - 56;
     });
     // Ensure Power-Up orbs never overlap a solid platform or bopBlock
-    w.powerups.forEach(pu => {
+    w.powerups.forEach((pu: any) => {
       for (const b of w.bopBlocks) {
         if (Math.abs(pu.x - (b.x + 21)) < 44 && Math.abs(pu.y - (b.y + 21)) < 44) pu.y = b.y - 52;
       }
